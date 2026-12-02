@@ -36,6 +36,10 @@ These are the rules to carry into `weekEngine.ts` and the mobile screens.
 ### Close-out
 - **Money talk.** After closing, a weekly lesson (10 rotating topics) with a question for the older kid, a simpler prompt for the younger one, and a goal check ("$30 more, about 7 weeks of saving").
 
+### Earned-so-far view
+- **Earned, not spent down.** Home cards and the kid view lead with what's been *earned* so far: each day's share is earned as its required chores get done. Future days are still to earn. Earned plus still-to-earn always equals the ledger total (opening + entries), shown as "Can still reach".
+- **Day-by-day strip:** seven bars, green for earned, red for lost, a gold outline for today, hatched for still to earn, plus any bonus shown on the day.
+
 ### Kid view
 - **Full-screen page per kid:** the week total counts up, a goal jar fills, and "what happened this week" is listed in plain words, with past weeks shown as bars.
 

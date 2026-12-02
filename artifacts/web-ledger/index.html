@@ -104,6 +104,21 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
 .happen{display:flex;justify-content:space-between;gap:12px;font-size:18px;padding:10px 0;border-bottom:1px dashed var(--line)}
 .wkrow{display:grid;grid-template-columns:64px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:14px;padding:4px 0}
 .wkrow .b{height:18px;border-radius:5px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.dcol{text-align:center;font-size:12px;color:var(--mute)}
+.dcol.now{color:var(--gold);font-weight:700}
+.dbar{position:relative;height:46px;border-radius:8px;background:var(--card2);overflow:hidden;margin:4px 0;border:1px solid transparent}
+.dbar.today{border-color:var(--gold)}
+.dbar.future{background:repeating-linear-gradient(135deg,var(--card2) 0 6px,transparent 6px 11px);border:1px dashed var(--line)}
+.dbar .e{position:absolute;left:0;right:0;bottom:0;background:var(--pos)}
+.dbar .l{position:absolute;left:0;right:0;top:0;background:var(--neg)}
+.dbar .x{position:absolute;top:3px;left:0;right:0;font-size:11px;font-weight:700;color:#10200a}
+.dcol .v{font-family:"JetBrains Mono",monospace;font-size:11px;white-space:nowrap}
+.kvdays .dbar{height:120px;border-radius:12px}
+.kvdays .dcol{font-size:15px}
+.kvdays .dcol .v{font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .burst{font-size:40px;text-align:center;animation:pop .8s ease-out}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
 @media(max-width:560px){.kvgrid{grid-template-columns:minmax(0,1fr)}.jar{max-width:220px;margin:0 auto}.tab{font-size:12px}header.top h1{font-size:26px}}
@@ -195,6 +210,28 @@ function choreVal(k,c,day){
   const list=shareChores(k,day),i=list.findIndex(x=>x.id===c.id);
   return{done:0,miss:i<0?0:slice(dayShare(k,day),i,list.length)};
 }
+/* Earned-so-far view: each day's share is earned as chores get done; future days are still to earn.
+   earned + still-to-earn always equals the ledger total (opening + entries). */
+function weekProgress(k,wk){
+  const t=today(),base=k.baseCents??4000,es=entriesOf(wk.id);
+  const days=[...Array(7)].map((_,i)=>{
+    const d=addDays(wk.startDate,i),share=dayShare(k,d),de=es.filter(e=>e.entryDate===d);
+    const lost=-de.filter(e=>e.amountCents<0).reduce((s,e)=>s+e.amountCents,0),extra=de.filter(e=>e.amountCents>0).reduce((s,e)=>s+e.amountCents,0);
+    const state=wk.status==="closed"||d<t?"past":d===t?"today":"future";
+    let pending=0;
+    if(state==="future")pending=share;
+    else if(state==="today"){const req=shareChores(k,d);if(req.length){const open=req.filter(c=>!entryFor(k,c,d)).length;pending=Math.round(share*open/req.length);}}
+    const earned=state==="future"?0:share+extra-lost-pending;
+    return{d,share,lost,extra,pending,earned,state};
+  });
+  const earned=(wk.openingCents-base)+days.reduce((s,x)=>s+x.earned,0);
+  return{days,earned,base,reach:totalOf(wk)};
+}
+function strip(p,big){
+  return `<div class="days ${big?"kvdays":""}">${p.days.map(x=>{const sh=Math.max(1,x.share);const eh=x.state==="future"?0:Math.max(0,Math.min(100,(x.share-Math.min(x.share,x.lost)-x.pending)/sh*100));const lh=x.state==="future"?0:Math.min(100,x.lost/sh*100);
+    return `<div class="dcol ${x.state==="today"?"now":""}">${DOW[D(x.d).getDay()].slice(0,big?3:1)}<div class="dbar ${x.state}"><div class="e" style="height:${eh}%"></div><div class="l" style="height:${lh}%"></div>${x.extra>0?`<div class="x">+${amt(x.extra)}</div>`:""}</div><div class="v ${x.state==="future"?"":cls(x.earned)}">${x.state==="future"?amt(x.share):money(x.earned)}</div></div>`;}).join("")}</div>
+  <div class="legend"><span><i style="background:var(--pos)"></i>Earned</span><span><i style="background:var(--neg)"></i>Lost</span><span><i style="background:var(--card2);border:1px solid var(--gold)"></i>Today</span><span><i style="border:1px dashed var(--line)"></i>Still to earn</span></div>`;
+}
 function prevWeek(kidId,start){return vals(S.weeks).filter(x=>x.kidId===kidId&&x.startDate<start).sort((a,b)=>b.startDate.localeCompare(a.startDate))[0];}
 function openingFor(k,start){const p=prevWeek(k.id,start);const base=k.baseCents??4000;return p&&p.status==="closed"&&p.rolledOverCents?base+p.rolledOverCents:base;}
 async function ensureWeek(k,dateStr){
@@ -275,8 +312,8 @@ function vWeek(){
     const closed=wk.status==="closed";
     return `<div class="card">
       <div class="kidhead"><div class="kidname"><span class="dot" style="background:${esc(k.color)}"></span>${esc(k.name)}</div><span class="muted small">${range(wk)}${closed?" · closed":""}</span></div>
-      <div class="big num ${cls(tot)}">${money(tot)}</div>
-      <div class="meta"><span>Base <b class="num">${amt(k.baseCents??4000)}</b></span><span>Opened <b class="num">${money(wk.openingCents)}</b></span><span>Net <b class="num ${cls(net)}">${sgn(net)}</b></span><span>Today <b class="num">${doneT}/${req.length}</b> done</span><span>Missed this week <b class="num">${miss}</b></span></div>
+      ${(()=>{const p=weekProgress(k,wk);return `<div class="row" style="align-items:baseline;gap:10px;margin-top:14px"><span class="big num ${cls(p.earned)}" style="margin:0">${money(p.earned)}</span><span class="muted">earned of <b class="num" style="color:var(--ink)">${amt(p.base)}</b> this week</span></div>${strip(p,false)}`;})()}
+      <div class="meta" style="margin-top:8px"><span>Can still reach <b class="num ${cls(tot)}">${money(tot)}</b></span>${wk.openingCents!==(k.baseCents??4000)?`<span>Started at <b class="num">${money(wk.openingCents)}</b></span>`:""}<span>Today <b class="num">${doneT}/${req.length}</b> done</span><span>Missed this week <b class="num">${miss}</b></span></div>
       ${g?`<div style="margin-top:14px"><div class="row small" style="justify-content:space-between"><span>${esc(g.pic||"")} ${esc(g.name)}</span><span class="num muted">${amt(g.savedCents)} of ${amt(g.targetCents)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>`:""}
       <div class="row" style="margin-top:16px">
         ${closed?"":`<button class="btn" data-a="sheet" data-t="bonus" data-k="${esc(k.id)}">+ Bonus</button><button class="btn" data-a="sheet" data-t="penalty" data-k="${esc(k.id)}">− Points</button><button class="btn" data-a="daily" data-k="${esc(k.id)}">Today’s chores</button>`}
@@ -459,7 +496,7 @@ function jar(pct,color){
 }
 function kvHtml(){
   const k=S.kids[S.kv];if(!k)return"";
-  const wk=S.weeks[wid(k.id,wkStart(today()))];const tot=wk?totalOf(wk):k.baseCents??4000;
+  const wk=S.weeks[wid(k.id,wkStart(today()))];const tot=wk?totalOf(wk):k.baseCents??4000;const p=wk?weekProgress(k,wk):null;
   const es=wk?entriesOf(wk.id).filter(e=>e.type!=="chore_skipped").sort((a,b)=>(b.entryDate+b.createdAt).localeCompare(a.entryDate+a.createdAt)):[];
   const g=activeGoal(k.id)||goalsOf(k.id).find(x=>x.completedAt);const pct=g?Math.min(100,Math.round(g.savedCents/g.targetCents*100)):0;
   const past=vals(S.weeks).filter(x=>x.kidId===k.id&&x.status==="closed").sort((a,b)=>b.startDate.localeCompare(a.startDate)).slice(0,8);
@@ -467,10 +504,10 @@ function kvHtml(){
   return `<div class="kv" role="dialog" aria-label="${esc(k.name)}’s money"><div class="kvband" style="background:${esc(k.color)}"><div class="kvin">
     <div class="kvtop"><span style="font-weight:600">${wk?range(wk):""}</span><button class="btn sm" data-a="kvclose">Close</button></div>
     <div class="kvname">${esc(k.name)}’s week</div>
-    <div class="kvbig num" data-count="${tot}" data-from="${wk?wk.openingCents:tot}">${money(tot)}</div>
-    <div style="font-weight:600;margin-top:6px">${tot<0?`You owe ${amt(-tot)}. Next week starts at ${money((k.baseCents??4000)+tot)}.`:wk&&tot>wk.openingCents?`Up ${amt(tot-wk.openingCents)} since the week started!`:wk&&tot<wk.openingCents?`Down ${amt(wk.openingCents-tot)} this week. You can still earn it back.`:`Your week starts at ${amt(k.baseCents??4000)}.`}</div>
+    <div class="kvbig num" data-count="${p?p.earned:0}" data-from="0">${money(p?p.earned:0)}</div>
+    <div style="font-weight:600;margin-top:6px;font-size:18px">${p?`earned so far, out of ${amt(p.base)} this week.`:""} ${tot<0?`Right now you owe ${amt(-tot)}. You can earn it back!`:p&&p.earned<tot?`Keep going and you can reach ${money(tot)}!`:p?"That’s everything for this week. Amazing!":""}</div>
   </div></div>
-  <div class="kvbody">
+  <div class="kvbody">${p?`<h2>Day by day</h2>${strip(p,true)}`:""}
     <div class="kvgrid"><div class="jar">${jar(g?pct:0,k.color)}</div><div>
       ${g?`<div style="font-size:48px">${esc(g.pic||"⭐")}</div><h2 style="font-size:30px;margin:4px 0">${esc(g.name)}</h2><p class="num" style="font-size:22px;margin:0">${amt(g.savedCents)} <span class="muted">of ${amt(g.targetCents)}</span></p><p style="font-size:18px">${g.completedAt?"You did it! 🎉":`${amt(g.targetCents-g.savedCents)} more to go.`}</p>`:`<h2 style="font-size:28px">No goal yet</h2><p class="muted">What do you want to save for?</p>`}
       <div class="wallet"><div><span class="small muted">Saved</span><span class="num">${money(k.savedCents||0)}</span></div><div><span class="small muted">To spend</span><span class="num">${money(k.spendCents||0)}</span></div></div>
