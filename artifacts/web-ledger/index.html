@@ -1,0 +1,636 @@
+<title>Family Ledger</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday family tool, calm and legible, a real running tally
+   IDEA the paper allowance book: a ledger tape per kid, closed out weekly
+   PICTURE the running total per kid drawn large; in kid view a savings jar filling with coins
+   COLOUR ink #14110d ground, paper-cream ink, coin gold for actions, green/terracotta only for money
+   TYPE JetBrains Mono for every amount + Space Grotesk for UI
+   LAYOUT one centred column (max 760px), bottom tab bar; kid cards stack; sheets slide up */
+:root{color-scheme:dark;--bg:#14110d;--card:#1c1813;--card2:#241f18;--line:#332c22;--ink:#ece4d6;--mute:#a69d8c;--gold:#d8a657;--goldink:#1a1409;--pos:#8cbc7a;--neg:#de8a75;--r:16px}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Space Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:22px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:18px}
+header.top h1{font-size:30px;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+header.top .sub{color:var(--mute);font-size:14px}
+.me{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#14110d;flex:none;overflow:hidden}
+.av img{width:100%;height:100%}
+h2{font-size:22px;letter-spacing:-.01em;margin:0 0 12px;line-height:1.15}
+h3{font-size:16px;margin:0 0 8px}
+.muted{color:var(--mute)}
+.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.kidhead{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.kidname{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.big{font-size:clamp(44px,12vw,64px);font-weight:700;letter-spacing:-.03em;line-height:1;margin:14px 0 6px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px}
+.meta b{color:var(--ink);font-weight:600}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:#5a4e3c}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.gold{background:var(--gold);color:var(--goldink);border-color:var(--gold);font-weight:700}
+.btn.ghost{background:none}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:6px 11px;font-size:14px;border-radius:10px}
+.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:6px 12px;cursor:pointer;font-size:14px;min-height:36px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.seg .chip{flex:none}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#100d0a;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.tab{background:none;border:0;padding:12px 2px 10px;cursor:pointer;color:var(--mute);font-size:13px;font-weight:500;border-top:2px solid transparent}
+.tab.on{color:var(--gold);border-top-color:var(--gold)}
+.tape{width:100%;border-collapse:collapse}
+.tape td{padding:9px 0;border-bottom:1px dashed var(--line);vertical-align:top}
+.tape td:last-child{text-align:right;padding-left:12px}
+.tape tr.tot td{border-bottom:0;border-top:2px solid var(--ink);font-weight:700;padding-top:12px}
+.who{display:inline-flex;vertical-align:middle;margin-left:6px}
+.who .av{width:18px;height:18px;font-size:10px}
+.chore{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.chore:last-child{border-bottom:0}
+.chore .nm{font-weight:500}
+.tog{display:flex;gap:6px}
+.tog{flex-wrap:wrap;justify-content:flex-end}
+.tog .btn{min-width:54px}
+.tog .btn.skip{background:var(--mute);color:#14110d;border-color:var(--mute);font-weight:700}
+.mini{min-height:28px!important;padding:2px 8px!important;font-size:13px!important}
+.tog .btn.done{background:var(--pos);color:#10200a;border-color:var(--pos);font-weight:700}
+.tog .btn.miss{background:var(--neg);color:#2a0f08;border-color:var(--neg);font-weight:700}
+.check{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:none;cursor:pointer;font-size:20px;color:var(--goldink)}
+.check.on{background:var(--gold);border-color:var(--gold)}
+.daynet{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+label.f{display:block;margin:12px 0 6px;font-size:14px;color:var(--mute)}
+input.t,select.t,textarea.t{width:100%;background:var(--bg);border:1px solid #4a4032;border-radius:10px;padding:11px 12px;font-size:16px}
+input.t:focus,select.t:focus,textarea.t:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:20px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;font-weight:600;max-width:90vw}
+.banner{border:1px solid var(--gold);color:var(--ink);background:#2a2114;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.list .it{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.list .it:last-child{border-bottom:0}
+.goal{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.goal:last-child{border-bottom:0}
+.gpic{width:52px;height:52px;border-radius:14px;background:var(--card2);display:grid;place-items:center;font-size:28px}
+.wallet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.wallet div{background:var(--card2);border-radius:12px;padding:12px}
+.wallet>div>.num{font-size:26px;font-weight:700;display:block}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+/* kid view */
+.kv{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}
+.kvband{padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px));color:#14110d}
+.kvin{max-width:760px;margin:0 auto}
+.kvtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kvtop .btn{background:rgba(20,17,13,.15);border-color:rgba(20,17,13,.3);color:#14110d}
+.kvname{font-size:clamp(34px,9vw,52px);font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:18px 0 4px}
+.kvbig{font-size:clamp(64px,22vw,120px);font-weight:700;letter-spacing:-.04em;line-height:1}
+.kvbody{max-width:760px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left,0px)) 60px}
+.kvgrid{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:center}
+.jar svg{width:100%;height:auto;display:block}
+.happen{display:flex;justify-content:space-between;gap:12px;font-size:18px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.wkrow{display:grid;grid-template-columns:64px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.wkrow .b{height:18px;border-radius:5px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.dcol{text-align:center;font-size:12px;color:var(--mute)}
+.dcol.now{color:var(--gold);font-weight:700}
+.dbar{position:relative;height:46px;border-radius:8px;background:var(--card2);overflow:hidden;margin:4px 0;border:1px solid transparent}
+.dbar.today{border-color:var(--gold)}
+.dbar.future{background:repeating-linear-gradient(135deg,var(--card2) 0 6px,transparent 6px 11px);border:1px dashed var(--line)}
+.dbar .e{position:absolute;left:0;right:0;bottom:0;background:var(--pos)}
+.dbar .l{position:absolute;left:0;right:0;top:0;background:var(--neg)}
+.dbar .x{position:absolute;top:3px;left:0;right:0;font-size:11px;font-weight:700;color:#10200a}
+.dcol .v{font-family:"JetBrains Mono",monospace;font-size:11px;white-space:nowrap}
+.kvdays .dbar{height:120px;border-radius:12px}
+.kvdays .dcol{font-size:15px}
+.kvdays .dcol .v{font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.burst{font-size:40px;text-align:center;animation:pop .8s ease-out}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@media(max-width:560px){.kvgrid{grid-template-columns:minmax(0,1fr)}.jar{max-width:220px;margin:0 auto}.tab{font-size:12px}header.top h1{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.burst{animation:none}}
+</style>
+
+<div class="wrap" id="app"><div class="empty">Opening the ledger…</div></div>
+<nav class="tabs" id="tabs" hidden><div class="in">
+<button class="tab" data-a="go" data-v="week">Week</button>
+<button class="tab" data-a="go" data-v="daily">Daily</button>
+<button class="tab" data-a="go" data-v="close">Close</button>
+<button class="tab" data-a="go" data-v="goals">Goals</button>
+<button class="tab" data-a="go" data-v="history">History</button>
+<button class="tab" data-a="go" data-v="settings">Settings</button>
+</div></nav>
+<div id="overlay"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+const COLS=["kids","chores","weeks","goals","moves"];
+const S={kids:{},chores:{},weeks:{},entries:{},goals:{},moves:{},settings:{},live:{},seen:{},view:"week",kid:null,day:null,sheet:null,kv:null,closeChoice:{},closeResult:null,openWeek:null,oldEntries:{},names:{},me:null,canWrite:true,db:null,user:null,tried:new Set(),err:null};
+const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const GOALPICS=["🚲","🧸","🎮","📚","🎨","🎧","⚽","🦄","🍦","🎁","🛼","🎟️"];
+const KIDCOLS=["#e39bb5","#7fb3d5","#d8a657","#9cc58a","#c9a0e0","#e8a36b"];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const amt=c=>{const n=Math.abs(c||0)/100;return "$"+(Number.isInteger(n)?n:n.toFixed(2));};
+const money=c=>(c<0?"−":"")+amt(c);
+const sgn=c=>(c>0?"+":c<0?"−":"")+amt(c);
+const cls=c=>c<0?"neg":"pos";
+const cents=s=>{const n=parseFloat(String(s??"").replace(/[^0-9.]/g,""));return isFinite(n)?Math.round(n*100):NaN;};
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const D=s=>new Date(s+"T12:00:00");
+const addDays=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d);};
+const today=()=>iso(new Date());
+const dow=()=>Number(S.settings.weekStartDow??0);
+const wkStart=s=>{const d=D(s);return addDays(s,-((d.getDay()-dow()+7)%7));};
+const md=s=>{const d=D(s);return `${MON[d.getMonth()]} ${d.getDate()}`;};
+const range=w=>`${md(w.startDate)} – ${md(w.endDate)}`;
+const vals=o=>Object.values(o);
+const kids=()=>vals(S.kids).sort((a,b)=>(a.order??0)-(b.order??0)||a.name.localeCompare(b.name));
+const kidById=id=>S.kids[id];
+const wid=(kidId,start)=>`${kidId}_${start}`;
+const choresFor=k=>vals(S.chores).filter(c=>c.active!==false&&(!c.kidIds||!c.kidIds.length||c.kidIds.includes(k.id))).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+const pausedOn=(c,day)=>!!(c.pausedFrom&&c.pausedUntil&&day>=c.pausedFrom&&day<=c.pausedUntil);
+const choresOn=(k,day)=>choresFor(k).filter(c=>(!c.startDate||c.startDate<=day)&&!pausedOn(c,day));
+const choreTime=c=>c.time||(/^AM\b/i.test(c.name)?"am":/^PM\b/i.test(c.name)?"pm":"any");
+const checkAt=c=>choreTime(c)==="am"?12:22;
+const LESSONS=[
+{t:"Money has jobs",say:"Every dollar gets a job: some to save for something big, some to spend now. Saving first means future-you gets a treat too.",ask:"What job did your money get this week?",little:"Put one coin in the save pile and one in the spend pile."},
+{t:"Needs and wants",say:"A need is something we must have, like food or shoes. A want is something fun, like a toy. Grown-ups pay for needs first, then wants.",ask:"Is your goal a need or a want? How do you know?",little:"Point to something you need and something you want."},
+{t:"Waiting makes it bigger",say:"If you spend a little now, it's gone. If you wait, the little bits add up into something big.",ask:"Would you rather have a small treat today or your goal sooner?",little:"Count how many coins are in your jar now."},
+{t:"How long to my goal?",say:"We can figure out how many weeks it takes: the money still needed divided by what you save each week.",ask:"If you saved a little extra, how much sooner would you get there?",little:"Color one box for each week until your goal."},
+{t:"Money comes from helping",say:"Grown-ups earn money by doing work. Your chores are your work, and doing them well earns your allowance.",ask:"Which chore was hardest this week? Which was easiest?",little:"Which chore did you do all by yourself?"},
+{t:"Mistakes are okay",say:"When a week goes negative, the next week starts a little lower. It's not a punishment, it's how owing works, and you can earn it back.",ask:"What's one thing you'll try to do better next week?",little:"High five for trying again next week!"},
+{t:"Is it worth it?",say:"When you buy one thing, you can't use that money for something else. Smart spenders ask: is this the thing I want most?",ask:"If you bought something today, what would you be giving up?",little:"If you could only pick one toy, which one?"},
+{t:"Sharing and giving",say:"Money can also help other people, like giving to a friend in need or a cause we care about.",ask:"Is there someone you'd like to help with a little of your money?",little:"Who could you share something with this week?"},
+{t:"Comparing prices",say:"The same thing can cost different amounts in different places. Checking first can save money for your goal.",ask:"How many weeks of allowance does your goal cost?",little:"Which costs more: a lollipop or a bike?"},
+{t:"Small habits, big results",say:"Doing your chores every day is like saving: small things done over and over add up to something great.",ask:"What streak do you want to start next week?",little:"What's one thing you'll do every day this week?"}];
+const lessonFor=start=>LESSONS[Math.floor(D(start)/6048e5)%LESSONS.length];
+const entryFor=(k,c,day)=>S.entries[`c_${wid(k.id,wkStart(day))}_${day}_${c.id}`];
+const entriesOf=w=>vals(S.entries).filter(e=>e.weekId===w).concat(vals(S.oldEntries[w]||{})).filter((e,i,a)=>a.findIndex(x=>x.id===e.id)===i);
+const totalOf=w=>w.openingCents+entriesOf(w.id).reduce((s,e)=>s+(e.amountCents||0),0);
+const gk=g=>g.order??g.createdAt??0;
+const members=g=>g.kidIds&&g.kidIds.length?g.kidIds:[g.kidId];
+const earmark=(g,kid)=>g.kidIds?((g.contrib||{})[kid]||0):(g.savedCents||0);
+const goalsOf=kidId=>vals(S.goals).filter(g=>members(g).includes(kidId)&&!g.purchasedAt&&!g.removedAt).sort((a,b)=>gk(a)-gk(b));
+const pastGoals=kidId=>{const seen=new Set();return vals(S.goals).filter(g=>members(g).includes(kidId)&&(g.purchasedAt||g.removedAt)).sort((a,b)=>(b.purchasedAt||b.removedAt)-(a.purchasedAt||a.removedAt)).filter(g=>{const key=g.name.toLowerCase()+"|"+g.targetCents;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,12);};
+const activeGoal=kidId=>goalsOf(kidId).find(g=>!g.completedAt);
+const unalloc=k=>(k.savedCents||0)-goalsOf(k.id).reduce((s,g)=>s+earmark(g,k.id),0);
+const minSave=()=>Math.max(0,Math.min(100,Number(S.settings.minSavePct??25)));
+const planLabel=k=>{const m=minSave();if(k.mode==="save_all")return"Save it all";const p=k.mode==="spend_all"?m:Math.max(k.savePct??70,m);return `${p}% save / ${100-p}% spend`;};
+const live=()=>["kids","chores","weeks","entries","goals"].every(n=>S.live[n]);
+const cutoff=addDays(today(),-84);
+
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600);}
+async function w(fn){if(!S.canWrite){toast("You have view-only access");return false;}try{await fn();return true;}catch(e){if(e&&e.code==="invalid_argument"){S.canWrite=false;toast("You have view-only access");schedule();}else toast(e&&e.code==="quota_exceeded"?"The ledger is full: delete old items":"Couldn't save. Try again.");return false;}}
+
+/* ---------- week engine (mirrors weekEngine.ts) ---------- */
+/* Share mode: each day is worth 1/7 of the base; a missed $0 chore costs its equal slice of that day.
+   Slices use floor-difference allocation so a fully missed day/week sums exactly to the day's/week's base. */
+const slice=(total,i,n)=>Math.floor(total*(i+1)/n)-Math.floor(total*i/n);
+function dayShare(k,day){const i=Math.round((D(day)-D(wkStart(day)))/864e5);return slice(k.baseCents??4000,i,7);}
+function shareChores(k,day){return choresOn(k,day).filter(c=>!(c.valueCents>0)&&!c.optional&&entryFor(k,c,day)?.type!=="chore_skipped");}
+function choreVal(k,c,day){
+  if(c.bonus)return{done:c.valueCents||0,miss:0};
+  if(c.valueCents>0)return{done:c.valueCents,miss:c.optional?0:c.valueCents};
+  if(k.missMode!=="share")return{done:0,miss:0};
+  const list=shareChores(k,day),i=list.findIndex(x=>x.id===c.id);
+  return{done:0,miss:i<0?0:slice(dayShare(k,day),i,list.length)};
+}
+/* Earned-so-far view: each day's share is earned as chores get done; future days are still to earn.
+   earned + still-to-earn always equals the ledger total (opening + entries). */
+function weekProgress(k,wk){
+  const t=today(),base=k.baseCents??4000,es=entriesOf(wk.id);
+  const days=[...Array(7)].map((_,i)=>{
+    const d=addDays(wk.startDate,i),share=dayShare(k,d),de=es.filter(e=>e.entryDate===d);
+    const lost=-de.filter(e=>e.amountCents<0).reduce((s,e)=>s+e.amountCents,0),extra=de.filter(e=>e.amountCents>0).reduce((s,e)=>s+e.amountCents,0);
+    const state=wk.status==="closed"||d<t?"past":d===t?"today":"future";
+    let pending=0;
+    if(state==="future")pending=share;
+    else if(state==="today"){const req=shareChores(k,d);if(req.length){const open=req.filter(c=>!entryFor(k,c,d)).length;pending=Math.round(share*open/req.length);}}
+    const earned=state==="future"?0:share+extra-lost-pending;
+    return{d,share,lost,extra,pending,earned,state};
+  });
+  const earned=(wk.openingCents-base)+days.reduce((s,x)=>s+x.earned,0);
+  return{days,earned,base,reach:totalOf(wk)};
+}
+function strip(p,big){
+  return `<div class="days ${big?"kvdays":""}">${p.days.map(x=>{const sh=Math.max(1,x.share);const eh=x.state==="future"?0:Math.max(0,Math.min(100,(x.share-Math.min(x.share,x.lost)-x.pending)/sh*100));const lh=x.state==="future"?0:Math.min(100,x.lost/sh*100);
+    return `<div class="dcol ${x.state==="today"?"now":""}">${DOW[D(x.d).getDay()].slice(0,big?3:1)}<div class="dbar ${x.state}"><div class="e" style="height:${eh}%"></div><div class="l" style="height:${lh}%"></div>${x.extra>0?`<div class="x">+${amt(x.extra)}</div>`:""}</div><div class="v ${x.state==="future"?"":cls(x.earned)}">${x.state==="future"?amt(x.share):money(x.earned)}</div></div>`;}).join("")}</div>
+  <div class="legend"><span><i style="background:var(--pos)"></i>Earned</span><span><i style="background:var(--neg)"></i>Lost</span><span><i style="background:var(--card2);border:1px solid var(--gold)"></i>Today</span><span><i style="border:1px dashed var(--line)"></i>Still to earn</span></div>`;
+}
+function prevWeek(kidId,start){return vals(S.weeks).filter(x=>x.kidId===kidId&&x.startDate<start).sort((a,b)=>b.startDate.localeCompare(a.startDate))[0];}
+function openingFor(k,start){const p=prevWeek(k.id,start);const base=k.baseCents??4000;return p&&p.status==="closed"&&p.rolledOverCents?base+p.rolledOverCents:base;}
+async function ensureWeek(k,dateStr){
+  const start=wkStart(dateStr),id=wid(k.id,start);
+  if(S.weeks[id])return S.weeks[id];
+  const wk={id,kidId:k.id,startDate:start,endDate:addDays(start,6),openingCents:openingFor(k,start),status:"open",createdAt:Date.now()};
+  await S.db.doc("weeks/"+id).set(wk);S.weeks[id]=wk;return wk;
+}
+async function ensureCurrentWeeks(){
+  if(!live()||!S.canWrite)return;
+  for(const k of kids()){const id=wid(k.id,wkStart(today()));if(S.weeks[id]||S.tried.has(id))continue;S.tried.add(id);try{await ensureWeek(k,today());}catch(e){}}
+}
+/* Paid chores not logged on a completed day become chore_missed (idempotent: deterministic id per week/day/chore). */
+function pendingMisses(wk,includeToday){
+  if(S.settings.autoMiss===false||wk.status!=="open")return[];
+  const k=kidById(wk.kidId);if(!k)return[];
+  const t=today(),out=[];
+  for(let d=wk.startDate;d<=wk.endDate;d=addDays(d,1)){
+    if(d>t)break;
+    if(d<cutoff)continue;
+    for(const c of choresOn(k,d)){
+      if(d===t&&!includeToday&&new Date().getHours()<checkAt(c))continue;
+      const v=choreVal(k,c,d);if(!(v.miss>0))continue;
+      const id=`c_${wk.id}_${d}_${c.id}`;
+      if(S.entries[id])continue;
+      out.push({id,weekId:wk.id,kidId:k.id,type:"chore_missed",amountCents:-v.miss,label:c.name,note:"Auto: not logged",entryDate:d,choreId:c.id,by:null,createdAt:Date.now(),auto:true});
+    }
+  }
+  return out;
+}
+async function writeMisses(list){for(const e of list){if(S.tried.has(e.id))continue;S.tried.add(e.id);try{await S.db.doc("entries/"+e.id).set(e);S.entries[e.id]=e;}catch(x){}}}
+async function autoMissAll(){
+  if(!live()||!S.canWrite)return;
+  for(const wk of vals(S.weeks))if(wk.status==="open"&&wk.endDate>=cutoff)await writeMisses(pendingMisses(wk,false));
+}
+function closeTarget(k){return vals(S.weeks).filter(x=>x.kidId===k.id&&x.status==="open"&&x.startDate<=wkStart(today())).sort((a,b)=>a.startDate.localeCompare(b.startDate))[0];}
+function split(k,P,choice){
+  const mode=choice==="save"?"save_all":choice==="spend"?"spend_all":(k.mode||"split");
+  const pct=mode==="save_all"?100:mode==="spend_all"?0:(k.savePct??70);
+  const s=Math.round(P*Math.max(pct,minSave())/100);return{toSave:s,toSpend:P-s};
+}
+async function commitClose(){
+  const res=[];
+  for(const k of kids()){
+    const wk=closeTarget(k);if(!wk)continue;
+    const miss=pendingMisses(wk,true);await writeMisses(miss);
+    const total=totalOf(wk)+miss.filter(m=>!entriesOf(wk.id).some(e=>e.id===m.id)).reduce((s,m)=>s+m.amountCents,0);
+    const choice=S.closeChoice[k.id]||"plan";
+    let paid=0,rolled=0,toSave=0,toSpend=0,goalName=null;
+    if(total>0&&choice!=="rollover"){paid=total;({toSave,toSpend}=split(k,total,choice));}
+    else if(total!==0)rolled=total;
+    await S.db.doc("weeks/"+wk.id).update({status:"closed",paidOutCents:paid,rolledOverCents:rolled,toSaveCents:toSave,toSpendCents:toSpend,finalCents:total,closedAt:Date.now(),closedBy:S.me});
+    const nextId=wid(k.id,addDays(wk.startDate,7)),nx=S.weeks[nextId];
+    if(nx&&nx.status==="open")await S.db.doc("weeks/"+nextId).update({openingCents:(k.baseCents??4000)+rolled});
+    if(toSave>0){const g=activeGoal(k.id);if(g){const fill=Math.max(0,Math.min(toSave,g.targetCents-g.savedCents));const ns=g.savedCents+fill;const upd={savedCents:ns,completedAt:ns>=g.targetCents?(g.completedAt||Date.now()):null};if(g.kidIds)upd.contrib={...(g.contrib||{}),[k.id]:earmark(g,k.id)+fill};await S.db.doc("goals/"+g.id).update(upd);S.goals[g.id]={...g,...upd,contrib:{...(g.contrib||{}),...(upd.contrib||{})}};if(ns>=g.targetCents&&!g.completedAt)goalName=g.name;}}
+    if(paid>0)await S.db.doc("kids/"+k.id).update({savedCents:(k.savedCents||0)+toSave,spendCents:(k.spendCents||0)+toSpend});
+    if(goalName)await S.db.doc("weeks/"+wk.id).update({goalReached:goalName});
+    res.push({kid:k.id,total,paid,rolled,toSave,toSpend,goalName,next:(k.baseCents??4000)+rolled});
+  }
+  return res;
+}
+
+/* ---------- render ---------- */
+let rq=0;function schedule(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render();});}
+function av(id){const n=S.names[id];if(!id)return"";const name=(n&&n.name)||"Parent";return `<span class="who" title="Logged by ${esc(name)}">${n&&n.avatarUrl?`<span class="av"><img alt="" src="${esc(n.avatarUrl)}"></span>`:`<span class="av" style="background:var(--gold)">${esc(name[0])}</span>`}</span>`;}
+async function resolveNames(ids){if(!S.user)return;const need=[...new Set(ids.filter(Boolean))];if(!need.length)return;try{const ps=await S.user.profiles(need);let ch=false;for(const id of need){const p=ps[id];if(p&&(!S.names[id]||S.names[id].name!==p.name)){S.names[id]={name:p.name,avatarUrl:p.avatarUrl};ch=true;}}if(ch)schedule();}catch(e){}}
+function kidPick(){const ks=kids();if(!S.kid||!S.kids[S.kid])S.kid=ks[0]?.id||null;return `<div class="seg">${ks.map(k=>`<button class="chip ${k.id===S.kid?"on":""}" data-a="kid" data-k="${esc(k.id)}"><span class="dot" style="display:inline-block;background:${esc(k.color)};margin-right:6px;vertical-align:-1px"></span>${esc(k.name)}</button>`).join("")}</div>`;}
+
+function vWeek(){
+  const ks=kids();
+  if(!ks.length)return `<div class="card empty"><h2>Add your first kid</h2><p>Each kid gets a weekly base allowance. Chores and bonuses add to it; misses and penalties take away.</p><button class="btn gold" data-a="go" data-v="settings">Add a kid</button></div>`;
+  return ks.map(k=>{
+    const wk=S.weeks[wid(k.id,wkStart(today()))];
+    if(!wk)return `<div class="card"><div class="kidname"><span class="dot" style="background:${esc(k.color)}"></span>${esc(k.name)}</div><p class="muted">Starting this week…</p></div>`;
+    const es=entriesOf(wk.id),tot=totalOf(wk),net=tot-wk.openingCents;
+    const t0=today(),req=choresOn(k,t0).filter(c=>!c.optional&&!c.bonus&&entryFor(k,c,t0)?.type!=="chore_skipped"),doneT=req.filter(c=>entryFor(k,c,t0)?.type==="chore_done").length,miss=es.filter(e=>e.type==="chore_missed").length;
+    const g=activeGoal(k.id),pct=g?Math.min(100,Math.round(g.savedCents/g.targetCents*100)):0;
+    const closed=wk.status==="closed";
+    return `<div class="card">
+      <div class="kidhead"><div class="kidname"><span class="dot" style="background:${esc(k.color)}"></span>${esc(k.name)}</div><span class="muted small">${range(wk)}${closed?" · closed":""}</span></div>
+      ${(()=>{const p=weekProgress(k,wk);return `<div class="row" style="align-items:baseline;gap:10px;margin-top:14px"><span class="big num ${cls(p.earned)}" style="margin:0">${money(p.earned)}</span><span class="muted">earned of <b class="num" style="color:var(--ink)">${amt(p.base)}</b> this week</span></div>${strip(p,false)}`;})()}
+      <div class="meta" style="margin-top:8px"><span>Can still reach <b class="num ${cls(tot)}">${money(tot)}</b></span>${wk.openingCents!==(k.baseCents??4000)?`<span>Started at <b class="num">${money(wk.openingCents)}</b></span>`:""}<span>Today <b class="num">${doneT}/${req.length}</b> done</span><span>Missed this week <b class="num">${miss}</b></span></div>
+      ${g?`<div style="margin-top:14px"><div class="row small" style="justify-content:space-between"><span>${esc(g.pic||"")} ${esc(g.name)}</span><span class="num muted">${amt(g.savedCents)} of ${amt(g.targetCents)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>`:""}
+      <div class="row" style="margin-top:16px">
+        ${closed?"":`<button class="btn" data-a="sheet" data-t="bonus" data-k="${esc(k.id)}">+ Bonus</button><button class="btn" data-a="sheet" data-t="penalty" data-k="${esc(k.id)}">− Points</button><button class="btn" data-a="daily" data-k="${esc(k.id)}">Today’s chores</button>`}
+        <button class="btn gold" data-a="kv" data-k="${esc(k.id)}">Show ${esc(k.name)}</button>
+      </div></div>`;
+  }).join("")+`<button class="btn wide" data-a="go" data-v="close">Close out week →</button>`;
+}
+
+function vDaily(){
+  const ks=kids();if(!ks.length)return vWeek();
+  const head=kidPick();const k=S.kids[S.kid];
+  if(!S.day)S.day=today();
+  const start=wkStart(S.day),days=[...Array(7)].map((_,i)=>addDays(start,i));
+  const wk=S.weeks[wid(k.id,start)];
+  const ro=wk&&wk.status==="closed";
+  const dayEs=wk?entriesOf(wk.id).filter(e=>e.entryDate===S.day):[];
+  const net=dayEs.reduce((s,e)=>s+e.amountCents,0);
+  const canNext=addDays(start,7)<=today();
+  const daysHtml=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="btn sm ghost" data-a="wk" data-n="-7">‹ Prev week</button><span class="small muted">${md(start)} – ${md(addDays(start,6))}</span><button class="btn sm ghost" data-a="wk" data-n="7" ${canNext?"":"disabled"}>Next ›</button></div><div class="seg">${days.map(d=>`<button class="chip ${d===S.day?"on":""}" data-a="day" data-d="${d}" ${d>today()?"disabled":""}>${DOW[D(d).getDay()]} ${D(d).getDate()}</button>`).join("")}</div>`;
+  const chores=choresOn(k,S.day);
+  const paused=choresFor(k).filter(c=>pausedOn(c,S.day));
+  const rows=chores.length?chores.map(c=>{
+    const e=wk&&S.entries[`c_${wk.id}_${S.day}_${c.id}`];
+    const st=e?e.type:null;
+    const v=choreVal(k,c,S.day);
+    const paid=c.valueCents>0,canMiss=v.miss>0||(paid&&!c.optional&&!c.bonus);
+    const tag=c.bonus?`bonus +${amt(c.valueCents)}`:[paid?amt(c.valueCents):"",c.optional?"optional":""].filter(Boolean).join(" · ");
+    const status=st==="chore_done"?`<span class="pos">${paid?"+"+amt(c.valueCents):"Done"}</span>`:st==="chore_missed"?`<span class="neg num">${sgn(e.amountCents)}</span>${e.auto?" · auto":""}`:st==="chore_skipped"?"Skipped today":canMiss?`Missed costs <span class="num">${amt(v.miss)}</span>${S.day===today()&&S.settings.autoMiss!==false?` · checked at ${checkAt(c)===12?"noon":"10 pm"}`:""}`:c.bonus?`Earns +${amt(c.valueCents)} when done`:c.optional?"Optional":"Not logged";
+    const btn=(s,l,cl)=>`<button class="btn sm ${st===s?cl:""}" data-a="chore" data-c="${esc(c.id)}" data-s="${s}" ${ro?"disabled":""}>${l}</button>`;
+    return `<div class="chore"><div><div class="nm">${esc(c.name)}${tag?` <span class="muted small num">${esc(tag)}</span>`:""}</div><div class="small muted">${status}${e?av(e.by):""} <button class="btn sm ghost mini" data-a="sheet" data-t="chore" data-id="${esc(c.id)}">Pause…</button></div></div>
+      <div class="tog">${btn("chore_done","Done","done")}${canMiss?btn("chore_missed","Missed","miss"):""}${btn("chore_skipped","Skip","skip")}</div></div>`;
+  }).join("")+(paused.length?`<p class="small muted" style="margin:10px 0 0">Paused today: ${paused.map(c=>esc(c.name)).join(", ")}</p>`:""):`<div class="empty">No chores yet. <button class="btn sm" data-a="go" data-v="settings">Add your first chore</button></div>`;
+  const extra=dayEs.filter(e=>e.type==="bonus"||e.type==="penalty");
+  const sc=k.missMode==="share"?shareChores(k,S.day).length:0;
+  return head+daysHtml+`<div class="card"><div class="daynet"><h2 style="margin:0">${DOW[D(S.day).getDay()]}, ${md(S.day)}</h2><div><span class="small muted">Day’s net </span><span class="num ${cls(net)}" style="font-size:28px;font-weight:700">${sgn(net)}</span></div></div>
+    ${sc?`<p class="small muted" style="margin:6px 0 0">Today is worth <span class="num">${amt(dayShare(k,S.day))}</span> of ${esc(k.name)}’s <span class="num">${amt(k.baseCents??4000)}</span> week, split across ${sc} chores. Each missed chore takes its slice.</p>`:""}
+    ${ro?`<p class="small muted">This week is closed, so it’s read-only.</p>`:""}
+    <div style="margin-top:8px">${rows}</div></div>
+    <div class="card"><div class="kidhead"><h3 style="margin:0">Bonuses &amp; points removed</h3>${ro?"":`<div class="row"><button class="btn sm" data-a="sheet" data-t="bonus" data-k="${esc(k.id)}" data-d="${S.day}">+ Add bonus</button><button class="btn sm" data-a="sheet" data-t="penalty" data-k="${esc(k.id)}" data-d="${S.day}">− Remove points</button></div>`}</div>
+    <div class="list" style="margin-top:8px">${extra.length?extra.map(e=>`<div class="it"><div><div>${esc(e.label)}${av(e.by)}</div>${e.note?`<div class="small muted">${esc(e.note)}</div>`:""}</div><div class="row"><span class="num ${cls(e.amountCents)}">${sgn(e.amountCents)}</span>${ro?"":`<button class="btn sm ghost" data-a="delentry" data-id="${esc(e.id)}" aria-label="Delete">✕</button>`}</div></div>`).join(""):`<p class="small muted">Nothing extra logged for this day.</p>`}</div></div>`;
+}
+
+function tapeRows(wk,extra){
+  const es=entriesOf(wk.id).concat(extra||[]);
+  const add=es.filter(e=>e.amountCents>0),sub=es.filter(e=>e.amountCents<0);
+  const sum=a=>a.reduce((s,e)=>s+e.amountCents,0);
+  const total=wk.openingCents+sum(es);
+  return{total,html:`<table class="tape"><tr><td>Opening balance</td><td class="num">${money(wk.openingCents)}</td></tr>
+  <tr><td>Adds <span class="muted small">(${add.length})</span></td><td class="num pos">${sgn(sum(add))}</td></tr>
+  <tr><td>Subtracts <span class="muted small">(${sub.length})</span></td><td class="num neg">${sub.length?sgn(sum(sub)):"$0"}</td></tr>
+  <tr class="tot"><td>Week total</td><td class="num ${cls(total)}" data-count="${total}" data-from="${wk.openingCents}">${money(total)}</td></tr></table>`};
+}
+function vClose(){
+  if(S.closeResult){
+    const r=S.closeResult;
+    return `<h2>Week closed</h2>`+r.map(x=>{const k=S.kids[x.kid];return `<div class="card"><div class="kidname"><span class="dot" style="background:${esc(k?.color)}"></span>${esc(k?.name)}</div>
+      ${x.goalName?`<div class="burst">🎉</div><p style="text-align:center;font-weight:700;font-size:20px">Goal reached: ${esc(x.goalName)}!</p>`:""}
+      ${x.paid>0?`<p>Paid <b class="num pos">${amt(x.paid)}</b>: <span class="num">${amt(x.toSave)}</span> to savings, <span class="num">${amt(x.toSpend)}</span> to spend.</p>`:x.rolled<0?`<p>Rolled <b class="num neg">${money(x.rolled)}</b> into next week.</p>`:x.rolled>0?`<p>Rolled <b class="num pos">${amt(x.rolled)}</b> forward.</p>`:`<p>Ended at $0.</p>`}
+      <p class="muted small">Next week opens at <span class="num">${money(x.next)}</span>.</p><button class="btn sm" data-a="kv" data-k="${esc(x.kid)}">Show ${esc(k?.name)}</button></div>`;}).join("")+(()=>{const L=lessonFor(addDays(wkStart(today()),-1));const goals=r.map(x=>{const k=S.kids[x.kid],g=k&&activeGoal(k.id);if(!g)return"";const left=g.targetCents-g.savedCents,per=members(g).reduce((s,id)=>{const m=S.kids[id];return s+(m?split(m,m.baseCents??4000,"plan").toSave:0);},0);return `<li><b>${esc(k.name)}</b>: <span class="num">${amt(left)}</span> more for ${esc(g.pic||"")} ${esc(g.name)}${g.kidIds?" (together)":""}${per>0?`, about ${Math.ceil(left/per)} more week${Math.ceil(left/per)===1?"":"s"} of saving`:""}.</li>`;}).join("");return `<div class="card" style="border-color:var(--gold)"><div class="small muted">This week’s money talk</div><h2 style="margin:4px 0 8px">${esc(L.t)}</h2><p style="margin:0 0 10px">${esc(L.say)}</p><p style="margin:0 0 6px"><b>Ask:</b> ${esc(L.ask)}</p><p class="muted" style="margin:0"><b>For little ones:</b> ${esc(L.little)}</p>${goals?`<h3 style="margin-top:14px">Goal check</h3><ul style="margin:0;padding-left:20px">${goals}</ul>`:""}</div>`;})()+`<button class="btn wide" data-a="closedone">Done</button>`;
+  }
+  const ks=kids();if(!ks.length)return vWeek();
+  let any=false;const t=today();
+  const cards=ks.map(k=>{
+    const wk=closeTarget(k);
+    if(!wk)return `<div class="card"><div class="kidname"><span class="dot" style="background:${esc(k.color)}"></span>${esc(k.name)}</div><p class="muted">Nothing to close. This week ends ${md(addDays(wkStart(t),6))}.</p></div>`;
+    any=true;
+    const miss=pendingMisses(wk,true);const {total,html}=tapeRows(wk,miss);
+    const ch=S.closeChoice[k.id]||"plan";
+    const early=wk.endDate>t;
+    return `<div class="card"><div class="kidhead"><div class="kidname"><span class="dot" style="background:${esc(k.color)}"></span>${esc(k.name)}</div><span class="muted small">${range(wk)}</span></div>
+      ${early?`<p class="small muted">This week runs until ${md(wk.endDate)}. Closing now ends it early.</p>`:""}
+      ${miss.length?`<p class="small muted">${miss.length} paid chore${miss.length>1?"s":""} not logged will count as missed.</p>`:""}
+      ${html}
+      ${total>0?`<p style="margin:14px 0 8px">Pay out <b class="num pos">${amt(total)}</b>, then next week resets to <span class="num">${amt(k.baseCents??4000)}</span>.</p>
+        <div class="seg">${[["plan",`Plan: ${planLabel(k)}`],["save","Save it all"],["spend",minSave()?`Spend all but ${minSave()}%`:"Spend it all"],["rollover","Roll it forward"]].map(([v,l])=>`<button class="chip ${ch===v?"on":""}" data-a="choice" data-k="${esc(k.id)}" data-c="${v}">${esc(l)}</button>`).join("")}</div>
+        ${ch!=="rollover"?(()=>{const s=split(k,total,ch);const g=activeGoal(k.id);return `<p class="small muted"><span class="num">${amt(s.toSave)}</span> to savings${g&&s.toSave?` (fills ${esc(g.name)})`:""}, <span class="num">${amt(s.toSpend)}</span> to spend.</p>`;})():`<p class="small muted">Nothing paid now. Next week opens at <span class="num">${amt((k.baseCents??4000)+total)}</span>.</p>`}`
+      :total<0?`<p style="margin-top:14px">Pays <span class="num">$0</span>. The <b class="num neg">${money(total)}</b> rolls over, so next week opens at <b class="num">${money((k.baseCents??4000)+total)}</b>.</p>`:`<p style="margin-top:14px">Ends at <span class="num">$0</span>. Next week opens at <span class="num">${amt(k.baseCents??4000)}</span>.</p>`}
+    </div>`;
+  }).join("");
+  return `<h2>Close out week</h2>`+cards+(any?`<button class="btn gold wide" data-a="commit" ${S.canWrite?"":"disabled"}>Close out &amp; mark paid</button>`:"");
+}
+
+function vGoals(){
+  const ks=kids();if(!ks.length)return vWeek();
+  const head=kidPick(),k=S.kids[S.kid];
+  const gs=goalsOf(k.id),un=unalloc(k);
+  const mv=vals(S.moves).filter(m=>m.kidId===k.id).sort((a,b)=>b.at-a.at).slice(0,8);
+  return head+`<div class="card"><div class="kidhead"><h2 style="margin:0">${esc(k.name)}’s money</h2><button class="btn sm gold" data-a="kv" data-k="${esc(k.id)}">Show ${esc(k.name)}</button></div>
+    <div class="wallet"><div><span class="small muted">Saved</span><span class="num">${money(k.savedCents||0)}</span><span class="small muted">${un>0?`<span class="num">${amt(un)}</span> not on a goal`:"all on goals"}</span></div><div><span class="small muted">To spend</span><span class="num">${money(k.spendCents||0)}</span><span class="small muted">${esc(planLabel(k))}</span></div></div>
+    <div class="row"><button class="btn sm" data-a="sheet" data-t="move" data-k="${esc(k.id)}" data-b="spend" data-m="-1">Spent money</button><button class="btn sm" data-a="sheet" data-t="move" data-k="${esc(k.id)}" data-b="save" data-m="1">Add to savings</button><button class="btn sm" data-a="sheet" data-t="move" data-k="${esc(k.id)}" data-b="spend" data-m="1">Add spending money</button><button class="btn sm" data-a="sheet" data-t="plan" data-k="${esc(k.id)}">Change split</button></div></div>
+    <div class="card"><div class="kidhead"><div><h3 style="margin:0">Goals</h3><div class="small muted">Top goal fills first. Use ↑ ↓ to change the order.</div></div><button class="btn sm gold" data-a="sheet" data-t="goal" data-k="${esc(k.id)}">+ New goal</button></div>
+    ${gs.length?gs.map((g,i)=>{const p=Math.min(100,Math.round(g.savedCents/g.targetCents*100));const act=!g.completedAt&&g===activeGoal(k.id);return `<div class="goal"><div class="gpic">${esc(g.pic||"⭐")}</div><div>
+      <div class="row" style="justify-content:space-between"><b>${esc(g.name)}</b><span class="num small">${amt(g.savedCents)} / ${amt(g.targetCents)}</span></div>
+      <div class="bar" style="margin:6px 0"><i style="width:${p}%;${g.completedAt?"background:var(--pos)":""}"></i></div>
+      ${g.kidIds?`<div class="small muted" style="margin-bottom:4px">Shared goal: ${members(g).map(id=>`${esc(S.kids[id]?.name||"?")} <span class="num">${amt(earmark(g,id))}</span>`).join(" · ")}</div>`:""}
+      <div class="row small muted">${g.completedAt?`<span class="pos">Reached!</span><button class="btn sm" data-a="bought" data-id="${esc(g.id)}">Mark bought</button>`:act?"Payouts fill this one first":`Up next`}
+      ${!g.completedAt&&un>0?`<button class="btn sm" data-a="sheet" data-t="apply" data-k="${esc(k.id)}" data-id="${esc(g.id)}">Apply savings</button>`:""}<button class="btn sm ghost" data-a="gmove" data-k="${esc(k.id)}" data-id="${esc(g.id)}" data-n="-1" ${i?"":"disabled"} aria-label="Move up">↑</button><button class="btn sm ghost" data-a="gmove" data-k="${esc(k.id)}" data-id="${esc(g.id)}" data-n="1" ${i<gs.length-1?"":"disabled"} aria-label="Move down">↓</button><button class="btn sm" data-a="sheet" data-t="goal" data-k="${esc(k.id)}" data-id="${esc(g.id)}">Edit</button><button class="btn sm ghost" data-a="delgoal" data-id="${esc(g.id)}">Remove</button></div></div></div>`;}).join(""):`<div class="empty">No goal yet. What is ${esc(k.name)} saving for?</div>`}</div>
+    ${(()=>{const pg=pastGoals(k.id);return pg.length?`<div class="card"><h3>Past goals</h3><p class="small muted" style="margin-top:0">Things ${esc(k.name)} has bought or set aside. Tap “Get again” to start saving for it again.</p><div class="list">${pg.map(g=>`<div class="it"><div class="row"><span style="font-size:22px">${esc(g.pic||"⭐")}</span><div><div>${esc(g.name)}</div><div class="small muted">${g.purchasedAt?"Bought "+md(iso(new Date(g.purchasedAt))):"Set aside"}</div></div></div><div class="row"><span class="num small">${amt(g.targetCents)}</span><button class="btn sm" data-a="again" data-id="${esc(g.id)}">Get again</button></div></div>`).join("")}</div></div>`:"";})()}
+    <div class="card"><h3>Recent money moves</h3><div class="list">${mv.length?mv.map(m=>`<div class="it"><div>${esc(m.label)}${av(m.by)}<div class="small muted">${m.bucket==="save"?"Savings":"Spending"} · ${md(iso(new Date(m.at)))}</div></div><span class="num ${cls(m.amountCents)}">${sgn(m.amountCents)}</span></div>`).join(""):`<p class="small muted">Payouts go straight to the wallet. Log spending or gift money here.</p>`}</div></div>`;
+}
+
+function vHistory(){
+  const closed=vals(S.weeks).filter(x=>x.status==="closed");
+  if(!closed.length)return `<h2>History</h2><div class="card empty">Closed weeks show up here, newest first.</div>`;
+  const byStart={};closed.forEach(x=>(byStart[x.startDate]=byStart[x.startDate]||[]).push(x));
+  return `<h2>History</h2>`+Object.keys(byStart).sort().reverse().map(s=>`<div class="card"><h3>${md(s)} – ${md(addDays(s,6))}</h3>${byStart[s].map(wk=>{const k=S.kids[wk.kidId];const nextOpen=(k?.baseCents??4000)+(wk.rolledOverCents||0);const open=S.openWeek===wk.id;const es=open?entriesOf(wk.id).sort((a,b)=>a.entryDate.localeCompare(b.entryDate)):[];
+    return `<div class="list"><div class="it"><div class="kidname" style="font-size:16px"><span class="dot" style="background:${esc(k?.color)}"></span>${esc(k?.name||"Removed kid")}</div><div style="text-align:right">${wk.paidOutCents>0?`<span class="num pos">paid ${amt(wk.paidOutCents)}</span><div class="small muted num">${amt(wk.toSaveCents||0)} saved · ${amt(wk.toSpendCents||0)} spend</div>`:wk.rolledOverCents<0?`<span class="num neg">rolled ${money(wk.rolledOverCents)}</span><div class="small muted">opened <span class="num">${money(nextOpen)}</span></div>`:wk.rolledOverCents>0?`<span class="num pos">rolled +${amt(wk.rolledOverCents)}</span>`:`<span class="num">$0</span>`}${wk.goalReached?`<div class="small pos">Goal reached: ${esc(wk.goalReached)}</div>`:""}</div></div>
+    <button class="btn sm ghost" data-a="hist" data-id="${esc(wk.id)}">${open?"Hide entries":"Show entries"}</button>
+    ${open?`<table class="tape"><tr><td>Opening</td><td class="num">${money(wk.openingCents)}</td></tr>${es.map(e=>`<tr><td>${md(e.entryDate)} · ${esc(e.label)}${av(e.by)}${e.note&&!e.auto?`<div class="small muted">${esc(e.note)}</div>`:""}</td><td class="num ${cls(e.amountCents)}">${sgn(e.amountCents)}</td></tr>`).join("")}<tr class="tot"><td>Final</td><td class="num ${cls(wk.finalCents??0)}">${money(wk.finalCents??(wk.paidOutCents||wk.rolledOverCents||0))}</td></tr></table>`:""}</div>`;}).join("")}</div>`).join("");
+}
+
+function vSettings(){
+  const st=S.settings,ks=kids(),cs=vals(S.chores).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  return `<h2>Settings</h2>
+  <div class="card"><h3>Sharing</h3><p class="small muted" style="margin:0">Everything here is saved with this page. To run it together, open Share and give the other parent edit access. Each entry shows who logged it.</p></div>
+  <div class="card"><h3>Kids &amp; allowance</h3><div class="list">${ks.map(k=>`<div class="it"><div class="kidname" style="font-size:16px"><span class="dot" style="background:${esc(k.color)}"></span>${esc(k.name)}</div><div class="row"><span class="num small muted">${amt(k.baseCents??4000)}/wk</span><button class="btn sm" data-a="sheet" data-t="kid" data-k="${esc(k.id)}">Edit</button></div></div>`).join("")||`<p class="small muted">No kids yet.</p>`}</div>
+    <button class="btn sm gold" style="margin-top:10px" data-a="sheet" data-t="kid">+ Add a kid</button></div>
+  <div class="card"><h3>Regular chores</h3><p class="small muted" style="margin-top:0">A $0 chore is covered by the base allowance. For kids set to “share of the day”, missing one takes an equal slice of that day’s allowance. Paid chores add when done and subtract when missed.</p>
+    <div class="list">${cs.map(c=>`<div class="it"><div><div>${esc(c.name)}${c.active===false?` <span class="small muted">(off)</span>`:""}${c.optional?` <span class="small muted">(optional)</span>`:""}${c.bonus?` <span class="small muted">(bonus)</span>`:""}${c.pausedUntil&&c.pausedUntil>=today()?` <span class="small muted">(paused ${md(c.pausedFrom)}–${md(c.pausedUntil)})</span>`:""}</div><div class="small muted">${c.kidIds&&c.kidIds.length?c.kidIds.map(i=>esc(S.kids[i]?.name||"?")).join(", "):"All kids"}</div></div><div class="row"><span class="num small">${c.valueCents>0?amt(c.valueCents):"checklist"}</span><button class="btn sm" data-a="sheet" data-t="chore" data-id="${esc(c.id)}">Edit</button></div></div>`).join("")||`<p class="small muted">Add your first chore.</p>`}</div>
+    <div class="row" style="margin-top:10px"><button class="btn sm gold" data-a="sheet" data-t="chore">+ Add chore</button><button class="btn sm" data-a="sheet" data-t="paste">Paste a list</button></div></div>
+  <div class="card"><h3>Household</h3><form data-form="house">
+    <label class="f" for="h_name">Household name</label><input class="t" id="h_name" value="${esc(st.name||"")}" placeholder="Our family">
+    <div class="grid2"><div><label class="f" for="h_dow">Week starts</label><select class="t" id="h_dow">${DOW.map((d,i)=>`<option value="${i}" ${dow()===i?"selected":""}>${d}</option>`).join("")}</select></div>
+    <div><label class="f" for="h_base">Default base</label><input class="t num" id="h_base" inputmode="decimal" value="${amt(st.defaultBaseCents??4000)}"></div></div>
+    <label class="f" for="h_min">Always save at least (% of every payout)</label><input class="t num" id="h_min" type="number" min="0" max="100" value="${minSave()}">
+    <label class="row small" style="margin-top:12px"><input type="checkbox" id="h_auto" ${st.autoMiss===false?"":"checked"}> Count unlogged paid chores as missed at the end of each day</label>
+    <button class="btn sm gold" style="margin-top:12px">Save</button></form></div>`;
+}
+
+/* ---------- sheets ---------- */
+function sheetHtml(){
+  const s=S.sheet;if(!s)return"";
+  const k=s.k?S.kids[s.k]:null;let body="";
+  if(s.t==="bonus"||s.t==="penalty"){const b=s.t==="bonus";const pre=b?["Helped out","Kindness","Extra chore","Great attitude"]:["Didn't listen","Attitude","Fighting","Screen time"];
+    body=`<h2>${b?"Add bonus":"Remove points"} · ${esc(k.name)}</h2><p class="small muted" style="margin-top:-6px">${md(s.d||today())}</p>
+    <form data-form="entry"><label class="f">Amount</label><div class="row">${[100,200,500].map(v=>`<button type="button" class="chip" data-a="amt" data-v="${v/100}">${amt(v)}</button>`).join("")}<input class="t num" id="e_amt" inputmode="decimal" placeholder="$0" style="flex:1;min-width:90px" required></div>
+    <label class="f" for="e_label">${b?"What for":"Reason (required)"}</label><div class="row" style="margin-bottom:8px">${pre.map(p=>`<button type="button" class="chip" data-a="lbl" data-v="${esc(p)}">${esc(p)}</button>`).join("")}</div><input class="t" id="e_label" ${b?"":"required"} placeholder="${b?"Optional":"Why are points coming off?"}">
+    <label class="f" for="e_note">Note (optional)</label><input class="t" id="e_note">
+    <div class="row" style="margin-top:16px"><button class="btn gold">${b?"Add bonus":"Remove points"}</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;}
+  else if(s.t==="kid"){const kk=k||{};const m=kk.mode||"split";
+    body=`<h2>${k?"Edit "+esc(k.name):"Add a kid"}</h2><form data-form="kid">
+    <label class="f" for="k_name">Name</label><input class="t" id="k_name" required value="${esc(kk.name||"")}">
+    <label class="f" for="k_base">Weekly base allowance</label><input class="t num" id="k_base" inputmode="decimal" value="${amt(kk.baseCents??S.settings.defaultBaseCents??4000)}">
+    <label class="f">Colour</label><div class="row">${KIDCOLS.map(c=>`<label style="cursor:pointer"><input type="radio" name="k_col" value="${c}" ${(kk.color||KIDCOLS[kids().length%KIDCOLS.length])===c?"checked":""} style="accent-color:${c}"><span class="dot" style="display:inline-block;background:${c}"></span></label>`).join("")}</div>
+    <label class="f" for="k_mode">Payout split</label><select class="t" id="k_mode"><option value="split" ${m==="split"?"selected":""}>Split save / spend</option><option value="save_all" ${m==="save_all"?"selected":""}>Save it all</option><option value="spend_all" ${m==="spend_all"?"selected":""}>Spend it all</option></select>
+    <label class="f" for="k_pct">Percent to savings (split)</label><input class="t num" id="k_pct" type="number" min="0" max="100" value="${kk.savePct??70}">
+    <label class="row small" style="margin-top:12px"><input type="checkbox" id="k_share" ${kk.missMode==="share"||!k?"checked":""}> Missed $0 chores take an equal share of that day’s allowance (base ÷ 7 ÷ chores that day)</label>
+    <div class="row" style="margin-top:16px"><button class="btn gold">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button>${k?`<button type="button" class="btn ghost neg" data-a="delkid" data-k="${esc(k.id)}">Remove kid</button>`:""}</div></form>`;}
+  else if(s.t==="plan"){const m=k.mode||"split";body=`<h2>${esc(k.name)}’s split</h2><form data-form="plan"><label class="f" for="p_mode">When paid</label><select class="t" id="p_mode"><option value="split" ${m==="split"?"selected":""}>Split save / spend</option><option value="save_all" ${m==="save_all"?"selected":""}>Save it all</option><option value="spend_all" ${m==="spend_all"?"selected":""}>Spend it all</option></select>
+    <label class="f" for="p_pct">Percent to savings: <span class="num" id="p_out">${Math.max(k.savePct??70,minSave())}%</span> <span class="small">(at least ${minSave()}% always saved)</span></label><input id="p_pct" type="range" min="${minSave()}" max="100" step="5" value="${Math.max(k.savePct??70,minSave())}" style="width:100%;accent-color:var(--gold)">
+    <div class="row" style="margin-top:16px"><button class="btn gold">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;}
+  else if(s.t==="chore"){const c=s.id?S.chores[s.id]:{};const ids=c.kidIds||[];
+    body=`<h2>${s.id?"Edit chore":"Add chore"}</h2><form data-form="chore"><label class="f" for="c_name">Chore</label><input class="t" id="c_name" required value="${esc(c.name||"")}" placeholder="Make bed">
+    <label class="f" for="c_val">Value ($0 = checklist)</label><input class="t num" id="c_val" inputmode="decimal" value="${amt(c.valueCents||0)}">
+    <label class="f" for="c_time">When (unlogged chores count as missed after this)</label><select class="t" id="c_time">${[["am","Morning (checked at noon)"],["pm","Evening (checked at 10 pm)"],["any","Anytime (checked at 10 pm)"]].map(([v,l])=>`<option value="${v}" ${(s.id?choreTime(c):"pm")===v?"selected":""}>${l}</option>`).join("")}</select>
+    <label class="f">Who does it (none ticked = all kids)</label><div class="row">${kids().map(x=>`<label class="chip"><input type="checkbox" name="c_kid" value="${esc(x.id)}" ${ids.includes(x.id)?"checked":""}> ${esc(x.name)}</label>`).join("")}</div>
+    <label class="row small" style="margin-top:12px"><input type="checkbox" id="c_opt" ${c.optional?"checked":""}> Optional: Done or Skip only, never counts as missed (bath time, medicine)</label>
+    <label class="row small" style="margin-top:8px"><input type="checkbox" id="c_bonus" ${c.bonus?"checked":""}> Bonus: earns its value when done, never takes money away (slept in own bed all night)</label>
+    ${s.id?`<label class="row small" style="margin-top:12px"><input type="checkbox" id="c_act" ${c.active===false?"":"checked"}> Active (untick to turn off until you turn it back on)</label>
+    <label class="f">Pause for a few days (no chore, nothing taken off)</label><div class="grid2"><div><label class="f" for="c_pf">From</label><input class="t" type="date" id="c_pf" value="${esc(c.pausedFrom||"")}"></div><div><label class="f" for="c_pu">Through</label><input class="t" type="date" id="c_pu" value="${esc(c.pausedUntil||"")}"></div></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="chip" data-a="pausepre" data-n="0">Just today</button><button type="button" class="chip" data-a="pausepre" data-n="7">Next 7 days</button><button type="button" class="chip" data-a="pausepre" data-n="-1">No pause</button></div>`:""}
+    <div class="row" style="margin-top:16px"><button class="btn gold">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button>${s.id?`<button type="button" class="btn ghost neg" data-a="delchore" data-id="${esc(s.id)}">Delete</button>`:""}</div></form>`;}
+  else if(s.t==="paste")body=`<h2>Paste a chore list</h2><form data-form="paste"><label class="f" for="pl">One chore per line, with an optional value: “Feed the cat 1”</label><textarea class="t" id="pl" rows="7" placeholder="Make bed&#10;Set the table 1&#10;Clean room 2.50"></textarea><div class="row" style="margin-top:16px"><button class="btn gold">Add all</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
+  else if(s.t==="goal"){const g=s.id?S.goals[s.id]||{}:{};const pics=g.pic&&!GOALPICS.includes(g.pic)?[g.pic,...GOALPICS]:GOALPICS;body=`<h2>${s.id?"Edit goal":"New goal for "+esc(k.name)}</h2><form data-form="goal"><label class="f" for="g_name">Saving for</label><input class="t" id="g_name" required placeholder="New bike" value="${esc(g.name||"")}">
+    <label class="f" for="g_amt">Target</label><input class="t num" id="g_amt" inputmode="decimal" required placeholder="$60" value="${g.targetCents?amt(g.targetCents):""}">
+    ${s.id?`<p class="small muted">Saved so far: <span class="num">${amt(g.savedCents||0)}</span>${g.kidIds?` · shared by ${members(g).map(id=>esc(S.kids[id]?.name||"?")).join(" & ")}`:""}</p>`:kids().length>1?`<label class="f">Saving together with (shared goal)</label><div class="row">${kids().filter(x=>x.id!==s.k).map(x=>`<label class="chip"><input type="checkbox" name="g_with" value="${esc(x.id)}"> ${esc(x.name)}</label>`).join("")}</div><p class="small muted" style="margin:6px 0 0">Each kid’s savings count toward it, and the page shows who put in what.</p>`:""}
+    <label class="f">Picture</label><div class="row">${pics.map((p,i)=>`<label class="chip" style="font-size:20px"><input type="radio" name="g_pic" value="${esc(p)}" ${(g.pic?g.pic===p:!i)?"checked":""}> ${esc(p)}</label>`).join("")}</div>
+    <div class="row" style="margin-top:16px"><button class="btn gold">${s.id?"Save":"Add goal"}</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;}
+  else if(s.t==="apply"){const g=S.goals[s.id];const max=Math.min(unalloc(k),g.targetCents-g.savedCents);body=`<h2>Apply savings to ${esc(g.name)}</h2><p class="small muted"><span class="num">${amt(unalloc(k))}</span> of ${esc(k.name)}’s savings isn’t on a goal yet.</p><form data-form="apply"><label class="f" for="a_amt">Amount</label><input class="t num" id="a_amt" inputmode="decimal" value="${amt(max)}"><div class="row" style="margin-top:16px"><button class="btn gold">Apply</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;}
+  else if(s.t==="move"){const out=s.m<0;body=`<h2>${out?"Spent money":s.b==="save"?"Add to savings":"Add spending money"} · ${esc(k.name)}</h2><form data-form="move"><label class="f" for="m_amt">Amount</label><input class="t num" id="m_amt" inputmode="decimal" required placeholder="$5"><label class="f" for="m_lbl">${out?"On what":"From"}</label><input class="t" id="m_lbl" required placeholder="${out?"Pokémon cards":"Birthday money from Nan"}"><div class="row" style="margin-top:16px"><button class="btn gold">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;}
+  return `<div class="sheetbg" data-a="bgclose"><div class="sheet" role="dialog" aria-modal="true">${body}</div></div>`;
+}
+
+/* ---------- kid view ---------- */
+function jar(pct,color){
+  const h=Math.round(170*pct/100),y=210-h;let coins="";
+  for(let i=0;i<Math.min(14,Math.round(pct/7));i++){const cx=60+((i*37)%80),cy=Math.max(y+12,200-(i%5)*30-Math.floor(i/5)*8);coins+=`<ellipse cx="${cx}" cy="${cy}" rx="13" ry="6" fill="#f0c66e" stroke="#a87a2a" stroke-width="2"/>`;}
+  return `<svg viewBox="0 0 200 240" role="img" aria-label="Goal jar ${pct}% full"><defs><clipPath id="jc"><path d="M50 50 Q30 60 30 90 L30 205 Q30 225 50 225 L150 225 Q170 225 170 205 L170 90 Q170 60 150 50 Z"/></clipPath></defs>
+  <rect x="58" y="22" width="84" height="22" rx="6" fill="#8a7a62"/><g clip-path="url(#jc)"><rect x="20" y="${y}" width="160" height="${h+30}" fill="${color}" opacity=".85"/>${coins}</g>
+  <path d="M50 50 Q30 60 30 90 L30 205 Q30 225 50 225 L150 225 Q170 225 170 205 L170 90 Q170 60 150 50 Z" fill="none" stroke="#ece4d6" stroke-width="5"/><path d="M48 92 L48 190" stroke="#fff" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/></svg>`;
+}
+function kvHtml(){
+  const k=S.kids[S.kv];if(!k)return"";
+  const wk=S.weeks[wid(k.id,wkStart(today()))];const tot=wk?totalOf(wk):k.baseCents??4000;const p=wk?weekProgress(k,wk):null;
+  const es=wk?entriesOf(wk.id).filter(e=>e.type!=="chore_skipped").sort((a,b)=>(b.entryDate+b.createdAt).localeCompare(a.entryDate+a.createdAt)):[];
+  const g=activeGoal(k.id)||goalsOf(k.id).find(x=>x.completedAt);const pct=g?Math.min(100,Math.round(g.savedCents/g.targetCents*100)):0;
+  const past=vals(S.weeks).filter(x=>x.kidId===k.id&&x.status==="closed").sort((a,b)=>b.startDate.localeCompare(a.startDate)).slice(0,8);
+  const mx=Math.max(1,...past.map(x=>Math.abs(x.finalCents??(x.paidOutCents||x.rolledOverCents||0))));
+  return `<div class="kv" role="dialog" aria-label="${esc(k.name)}’s money"><div class="kvband" style="background:${esc(k.color)}"><div class="kvin">
+    <div class="kvtop"><span style="font-weight:600">${wk?range(wk):""}</span><button class="btn sm" data-a="kvclose">Close</button></div>
+    <div class="kvname">${esc(k.name)}’s week</div>
+    <div class="kvbig num" data-count="${p?p.earned:0}" data-from="0">${money(p?p.earned:0)}</div>
+    <div style="font-weight:600;margin-top:6px;font-size:18px">${p?`earned so far, out of ${amt(p.base)} this week.`:""} ${tot<0?`Right now you owe ${amt(-tot)}. You can earn it back!`:p&&p.earned<tot?`Keep going and you can reach ${money(tot)}!`:p?"That’s everything for this week. Amazing!":""}</div>
+  </div></div>
+  <div class="kvbody">${p?`<h2>Day by day</h2>${strip(p,true)}`:""}
+    <div class="kvgrid"><div class="jar">${jar(g?pct:0,k.color)}</div><div>
+      ${g?`<div style="font-size:48px">${esc(g.pic||"⭐")}</div><h2 style="font-size:30px;margin:4px 0">${esc(g.name)}</h2>${g.kidIds?`<p style="margin:0 0 6px;font-size:17px">Saving together: ${members(g).map(id=>`${esc(S.kids[id]?.name||"?")} <span class="num">${amt(earmark(g,id))}</span>`).join(" + ")}</p>`:""}<p class="num" style="font-size:22px;margin:0">${amt(g.savedCents)} <span class="muted">of ${amt(g.targetCents)}</span></p><p style="font-size:18px">${g.completedAt?"You did it! 🎉":`${amt(g.targetCents-g.savedCents)} more to go.`}</p>`:`<h2 style="font-size:28px">No goal yet</h2><p class="muted">What do you want to save for?</p>`}
+      <div class="wallet"><div><span class="small muted">Saved</span><span class="num">${money(k.savedCents||0)}</span></div><div><span class="small muted">To spend</span><span class="num">${money(k.spendCents||0)}</span></div></div>
+    </div></div>
+    <h2 style="margin-top:26px">What happened this week</h2>
+    ${es.length?es.slice(0,14).map(e=>`<div class="happen"><span>${DOW[D(e.entryDate).getDay()]} · ${esc(e.label)}</span><span class="num ${cls(e.amountCents)}" style="font-weight:700">${e.amountCents?sgn(e.amountCents):"✓"}</span></div>`).join(""):`<p class="muted" style="font-size:18px">Nothing yet. Every chore counts!</p>`}
+    ${past.length?`<h2 style="margin-top:26px">Past weeks</h2>${past.map(x=>{const v=x.finalCents??(x.paidOutCents||x.rolledOverCents||0);return `<div class="wkrow"><span class="muted">${md(x.startDate)}</span><div><div class="b" style="width:${Math.max(4,Math.abs(v)/mx*100)}%;background:${v<0?"var(--neg)":"var(--pos)"}"></div></div><span class="num ${cls(v)}" style="text-align:right">${money(v)}</span></div>`;}).join("")}`:""}
+  </div></div>`;
+}
+
+function countUp(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  document.querySelectorAll("[data-count]").forEach(el=>{const to=+el.dataset.count,from=+el.dataset.from,t0=performance.now();
+    const step=t=>{const p=Math.min(1,(t-t0)/900),e=1-Math.pow(1-p,3);el.textContent=money(Math.round(from+(to-from)*e));if(p<1)requestAnimationFrame(step);};requestAnimationFrame(step);});
+}
+let lastAnim="";
+function render(){
+  const app=document.getElementById("app"),ov=document.getElementById("overlay");
+  if(S.err){app.innerHTML=`<div class="card empty" style="margin-top:30px"><h2>The shared ledger isn’t available here</h2><p>${esc(S.err)}</p></div>`;return;}
+  const saved={};document.querySelectorAll("input[id],select[id],textarea[id]").forEach(el=>saved[el.id]=el.type==="checkbox"?el.checked:el.value);
+  const radios={};document.querySelectorAll("input[type=radio]:checked,input[type=checkbox][name]").forEach(el=>{if(el.type==="radio")radios[el.name]=el.value;});
+  const af=document.activeElement&&document.activeElement.id;
+  document.getElementById("tabs").hidden=false;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.v===S.view));
+  const st=S.settings;
+  const hdr=`<header class="top"><div><h1>${esc(st.name||"Family Ledger")}</h1><div class="sub">Week of ${md(wkStart(today()))}</div></div><div class="me">${S.canWrite?"":"View only"}</div></header>${S.slow?`<div class="banner">Still connecting. What you see may be out of date.</div>`:""}`;
+  const v={week:vWeek,daily:vDaily,close:vClose,goals:vGoals,history:vHistory,settings:vSettings}[S.view];
+  app.innerHTML=hdr+v();
+  ov.innerHTML=(S.kv?kvHtml():"")+sheetHtml();
+  const same=S.sheetOpen===S.sheetKey()&&S.viewOpen===S.view;
+  if(same){for(const id in saved){const el=document.getElementById(id);if(el)el.type==="checkbox"?el.checked=saved[id]:el.value=saved[id];}
+    for(const n in radios){const el=document.querySelector(`input[name="${n}"][value="${CSS.escape(radios[n])}"]`);if(el)el.checked=true;}
+    if(af){const el=document.getElementById(af);if(el)el.focus();}}
+  else if(S.sheet&&S.sheetOpen!==S.sheetKey()){const f=document.querySelector(".sheet input.t, .sheet textarea");if(f)setTimeout(()=>f.focus(),30);}
+  S.sheetOpen=S.sheetKey();S.viewOpen=S.view;
+  const anim=S.view+"|"+(S.kv||"");if(anim!==lastAnim){lastAnim=anim;if(S.view==="close"||S.kv)countUp();}
+  const ids=[...vals(S.entries).map(e=>e.by),...vals(S.moves).map(m=>m.by)];resolveNames(ids.slice(-200));
+}
+S.sheetKey=()=>S.sheet?JSON.stringify(S.sheet):"";
+
+/* ---------- actions ---------- */
+async function logChore(cId,state){
+  const k=S.kids[S.kid],c=S.chores[cId];const wk=await ensureWeek(k,S.day);if(wk.status==="closed")return;
+  const id=`c_${wk.id}_${S.day}_${c.id}`,cur=S.entries[id];
+  if(cur&&cur.type===state){await S.db.doc("entries/"+id).delete();delete S.entries[id];S.tried.add(id);return;}
+  const v=choreVal(k,c,S.day);
+  const e={id,weekId:wk.id,kidId:k.id,type:state,amountCents:state==="chore_done"?v.done:state==="chore_skipped"?0:-v.miss,label:c.name,note:null,entryDate:S.day,choreId:c.id,by:S.me,createdAt:Date.now()};
+  await S.db.doc("entries/"+id).set(e);S.entries[id]=e;
+}
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,d=b.dataset;
+  if(a==="bgclose"){if(ev.target===b){S.sheet=null;schedule();}return;}
+  if(a==="go"){S.view=d.v;S.closeResult=null;S.sheet=null;scrollTo(0,0);schedule();}
+  else if(a==="kid"){S.kid=d.k;schedule();}
+  else if(a==="daily"){S.kid=d.k;S.day=today();S.view="daily";scrollTo(0,0);schedule();}
+  else if(a==="day"){S.day=d.d;schedule();}
+  else if(a==="wk"){const n=+d.n,nd=addDays(wkStart(S.day),n);S.day=n>0?(addDays(nd,6)<=today()?addDays(nd,6):today()):addDays(nd,6);schedule();}
+  else if(a==="sheet"){S.sheet={t:d.t,k:d.k||null,d:d.d||null,id:d.id||null,b:d.b||null,m:d.m?+d.m:null};schedule();}
+  else if(a==="close"){S.sheet=null;schedule();}
+  else if(a==="kv"){S.kv=d.k;schedule();}
+  else if(a==="kvclose"){S.kv=null;schedule();}
+  else if(a==="amt"){const el=document.getElementById("e_amt");if(el)el.value="$"+d.v;}
+  else if(a==="lbl"){const el=document.getElementById("e_label");if(el)el.value=d.v;}
+  else if(a==="chore"){b.disabled=true;await w(()=>logChore(d.c,d.s));schedule();}
+  else if(a==="delentry"){await w(()=>S.db.doc("entries/"+d.id).delete());delete S.entries[d.id];schedule();}
+  else if(a==="pausepre"){const n=+d.n,f=document.getElementById("c_pf"),u=document.getElementById("c_pu");if(n<0){f.value="";u.value="";}else{f.value=today();u.value=addDays(today(),Math.max(0,n-1));}}
+  else if(a==="choice"){S.closeChoice[d.k]=d.c;schedule();}
+  else if(a==="commit"){b.disabled=true;b.textContent="Closing…";let r;if(await w(async()=>{r=await commitClose();})){S.closeResult=r;S.closeChoice={};}schedule();}
+  else if(a==="closedone"){S.closeResult=null;S.view="week";schedule();}
+  else if(a==="hist"){if(S.openWeek===d.id){S.openWeek=null;}else{S.openWeek=d.id;if(!entriesOf(d.id).length){try{const q=await S.db.collection("entries").where("weekId","==",d.id).get();S.oldEntries[d.id]={};q.docs.forEach(x=>S.oldEntries[d.id][x.id]={id:x.id,...x.data()});}catch(e){}}}schedule();}
+  else if(a==="bought"){const g=S.goals[d.id];if(await w(async()=>{await S.db.doc("goals/"+g.id).update({purchasedAt:Date.now()});for(const id of members(g)){const k=S.kids[id],m=earmark(g,id);if(!k||!m)continue;await S.db.doc("kids/"+k.id).update({savedCents:(k.savedCents||0)-m});await S.db.collection("moves").add({kidId:k.id,bucket:"save",amountCents:-m,label:"Bought: "+g.name,by:S.me,at:Date.now()});}}))toast("Enjoy the "+g.name+"!");}
+  else if(a==="delgoal"){if(b.dataset.sure){await w(()=>S.db.doc("goals/"+d.id).update({removedAt:Date.now()}));}else{b.dataset.sure="1";b.textContent="Tap again to remove";}}
+  else if(a==="gmove"){const g=S.goals[d.id],list=goalsOf(d.k||g.kidId),i=list.findIndex(x=>x.id===g.id),j=i+(+d.n);if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];b.disabled=true;await w(async()=>{for(let n=0;n<list.length;n++)if(list[n].order!==n){await S.db.doc("goals/"+list[n].id).update({order:n});S.goals[list[n].id]={...list[n],order:n};}});schedule();}
+  else if(a==="again"){const g=S.goals[d.id];const mx=Math.max(-1,...goalsOf(g.kidId).map(gk));if(await w(async()=>{const ref=S.db.collection("goals").doc();await ref.set({id:ref.id,kidId:g.kidId,...(g.kidIds?{kidIds:g.kidIds,contrib:{}}:{}),name:g.name,pic:g.pic||"⭐",targetCents:g.targetCents,savedCents:0,completedAt:null,order:mx+1,createdAt:Date.now()});}))toast(g.name+" added back to goals");}
+  else if(a==="delkid"){if(b.dataset.sure){await w(()=>S.db.doc("kids/"+d.k).delete());S.sheet=null;S.kid=null;schedule();}else{b.dataset.sure="1";b.textContent="Tap again: removes kid";}}
+  else if(a==="delchore"){if(b.dataset.sure){await w(()=>S.db.doc("chores/"+d.id).delete());S.sheet=null;schedule();}else{b.dataset.sure="1";b.textContent="Tap again to delete";}}
+});
+document.addEventListener("input",ev=>{if(ev.target.id==="p_pct"){const o=document.getElementById("p_out");if(o)o.textContent=ev.target.value+"%";}});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){if(S.sheet)S.sheet=null;else if(S.kv)S.kv=null;schedule();}});
+const val=id=>(document.getElementById(id)||{}).value;
+document.addEventListener("submit",async ev=>{
+  ev.preventDefault();const f=ev.target.dataset.form,s=S.sheet;let ok=false;const btn=ev.target.querySelector("button:not([type=button])");if(btn)btn.disabled=true;
+  if(f==="entry"){const c=cents(val("e_amt")),lbl=(val("e_label")||"").trim(),b=s.t==="bonus";
+    if(!(c>0)){toast("Enter an amount");}else if(!b&&!lbl){toast("Add a reason to remove points");}
+    else{const k=S.kids[s.k],day=s.d||today();ok=await w(async()=>{const wk=await ensureWeek(k,day);if(wk.status==="closed")throw{code:"closed"};await S.db.collection("entries").add({weekId:wk.id,kidId:k.id,type:s.t,amountCents:b?c:-c,label:lbl||"Bonus",note:(val("e_note")||"").trim()||null,entryDate:day,choreId:null,by:S.me,createdAt:Date.now()});});if(ok)toast(`${b?"+":"−"}${amt(c)} for ${k.name}`);}}
+  else if(f==="kid"){const name=(val("k_name")||"").trim(),base=cents(val("k_base")),col=(document.querySelector("input[name=k_col]:checked")||{}).value||KIDCOLS[0];
+    if(!name||!(base>=0))toast("Add a name and an allowance");else{const data={name,baseCents:base,color:col,mode:val("k_mode"),savePct:Math.max(minSave(),Math.min(100,+val("k_pct")||0)),missMode:document.getElementById("k_share").checked?"share":"none"};
+      ok=await w(async()=>{if(s.k){const old=S.kids[s.k];await S.db.doc("kids/"+s.k).update(data);if(old&&(old.baseCents??4000)!==base){const cw=S.weeks[wid(s.k,wkStart(today()))];if(cw&&cw.status==="open")await S.db.doc("weeks/"+cw.id).update({openingCents:openingFor({...old,baseCents:base},cw.startDate)});}}else{const ref=S.db.collection("kids").doc();await ref.set({...data,id:ref.id,savedCents:0,spendCents:0,order:kids().length,createdAt:Date.now()});}});}}
+  else if(f==="plan")ok=await w(()=>S.db.doc("kids/"+s.k).update({mode:val("p_mode"),savePct:Math.max(minSave(),+val("p_pct"))}));
+  else if(f==="chore"&&document.getElementById("c_bonus").checked&&!(cents(val("c_val"))>0)){toast("Give the bonus chore a value, like $0.50");}
+  else if(f==="chore"){const name=(val("c_name")||"").trim(),v=cents(val("c_val"))||0,ids=[...document.querySelectorAll("input[name=c_kid]:checked")].map(x=>x.value);
+    if(!name)toast("Name the chore");else ok=await w(async()=>{const opt=document.getElementById("c_opt").checked,bon=document.getElementById("c_bonus").checked;if(s.id){let pf=val("c_pf")||null,pu=val("c_pu")||null;if(pf&&!pu)pu=pf;if(pu&&!pf)pf=today();if(pf&&pu&&pu<pf)[pf,pu]=[pu,pf];await S.db.doc("chores/"+s.id).update({name,valueCents:v,kidIds:ids,optional:opt,bonus:bon,time:val("c_time"),pausedFrom:pf,pausedUntil:pu,active:document.getElementById("c_act").checked});}else{const ref=S.db.collection("chores").doc();await ref.set({id:ref.id,name,valueCents:v,kidIds:ids,optional:opt,bonus:bon,time:val("c_time"),active:true,startDate:today(),createdAt:Date.now()});}});}
+  else if(f==="paste"){const lines=(val("pl")||"").split("\n").map(x=>x.trim()).filter(Boolean);
+    ok=await w(async()=>{for(const ln of lines){const m=ln.match(/^(.*?)[\s,–-]*\$?(\d+(?:\.\d+)?)$/);const name=(m?m[1]:ln).trim()||ln;const v=m?Math.round(parseFloat(m[2])*100):0;const ref=S.db.collection("chores").doc();await ref.set({id:ref.id,name,valueCents:v,kidIds:[],active:true,startDate:today(),createdAt:Date.now()});}});if(ok)toast(`Added ${lines.length} chores`);}
+  else if(f==="goal"){const name=(val("g_name")||"").trim(),t=cents(val("g_amt")),pic=(document.querySelector("input[name=g_pic]:checked")||{}).value||"⭐";
+    if(!name||!(t>0))toast("Add a name and a target");else ok=await w(async()=>{if(s.id){const g=S.goals[s.id];await S.db.doc("goals/"+s.id).update({name,pic,targetCents:t,completedAt:(g.savedCents||0)>=t?(g.completedAt||Date.now()):null});}else{const withIds=[...document.querySelectorAll("input[name=g_with]:checked")].map(x=>x.value);const mem=[s.k,...withIds];const ref=S.db.collection("goals").doc();await ref.set({id:ref.id,kidId:s.k,...(withIds.length?{kidIds:mem,contrib:{}}:{}),name,pic,targetCents:t,savedCents:0,completedAt:null,order:Math.max(-1,...mem.flatMap(id=>goalsOf(id).map(gk)))+1,createdAt:Date.now()});}});}
+  else if(f==="apply"){const k=S.kids[s.k],g=S.goals[s.id],c=Math.min(cents(val("a_amt"))||0,unalloc(k),g.targetCents-g.savedCents);
+    if(!(c>0))toast("Nothing available to apply");else ok=await w(async()=>{const ns=g.savedCents+c;const upd={savedCents:ns,completedAt:ns>=g.targetCents?Date.now():null};if(g.kidIds)upd.contrib={...(g.contrib||{}),[k.id]:earmark(g,k.id)+c};await S.db.doc("goals/"+g.id).update(upd);});if(ok&&g.savedCents+c>=g.targetCents)toast("Goal reached: "+g.name+"!");}
+  else if(f==="move"){const k=S.kids[s.k],c=cents(val("m_amt")),lbl=(val("m_lbl")||"").trim();
+    if(!(c>0)||!lbl)toast("Add an amount and a label");else{const field=s.b==="save"?"savedCents":"spendCents",delta=s.m*c;ok=await w(async()=>{await S.db.doc("kids/"+k.id).update({[field]:(k[field]||0)+delta});await S.db.collection("moves").add({kidId:k.id,bucket:s.b,amountCents:delta,label:lbl,by:S.me,at:Date.now()});});if(ok&&field==="spendCents"&&(k[field]||0)+delta<0)toast("Spending wallet is now below $0");}}
+  else if(f==="house"){const base=cents(val("h_base"));ok=await w(()=>S.db.doc("settings/household").set({...S.settings,name:(val("h_name")||"").trim(),weekStartDow:+val("h_dow"),defaultBaseCents:base>=0?base:4000,autoMiss:document.getElementById("h_auto").checked,minSavePct:Math.max(0,Math.min(100,val("h_min")===""?25:+val("h_min")))}));if(ok)toast("Saved");if(btn)btn.disabled=false;return;}
+  if(ok){S.sheet=null;}if(btn)btn.disabled=false;schedule();
+});
+
+/* ---------- boot ---------- */
+async function boot(){
+  const c=window.claude;if(!c||!c.use){S.err="Open this page in Claude, signed in, to use the shared ledger.";render();return;}
+  const [db,user]=await Promise.all([c.use("db"),c.use("user")]);
+  if(!db){S.err="Open this page in Claude while signed in. The ledger is saved with the page so both parents see the same thing.";render();return;}
+  S.db=db;S.user=user;
+  if(user){try{S.me=await user.id();const cw=await user.can("data.write");if(cw===false)S.canWrite=false;}catch(e){}}
+  const slow=setTimeout(()=>{if(!live()){S.slow=true;schedule();}},10000);
+  const onErr=e=>{if(e&&e.code==="revoked"){S.canWrite=false;}schedule();};
+  const after=()=>{if(live()){clearTimeout(slow);S.slow=false;ensureCurrentWeeks().then(autoMissAll);}schedule();};
+  for(const n of COLS)db.collection(n).onSnapshot(snap=>{const o={};snap.docs.forEach(x=>o[x.id]={...x.data(),id:x.id});S[n]=o;if(!snap.metadata.fromCache)S.live[n]=true;after();},onErr);
+  db.collection("entries").where("entryDate",">=",cutoff).onSnapshot(snap=>{const o={};snap.docs.forEach(x=>o[x.id]={...x.data(),id:x.id});S.entries=o;if(!snap.metadata.fromCache)S.live.entries=true;after();},onErr);
+  db.doc("settings/household").onSnapshot(snap=>{S.settings=snap.exists?{...snap.data()}:{};schedule();},onErr);
+  let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();S.tried.clear();ensureCurrentWeeks().then(autoMissAll);schedule();}else autoMissAll().then(schedule);},60000);
+  render();
+}
+boot();
+}
+</script>
