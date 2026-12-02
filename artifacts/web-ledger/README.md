@@ -31,6 +31,7 @@ These are the rules to carry into `weekEngine.ts` and the mobile screens.
 - **Priority order** (`order`): payouts fill the top incomplete goal first; ↑ ↓ reorder.
 - **Edit** name, target and picture. Lowering the target to or below the amount saved marks the goal reached.
 - **Remove** archives (`removedAt`) instead of deleting, and the goal's earmark returns to unallocated savings.
+- **Shared goals** (`kidIds: [...]`, `contrib: {kidId: cents}`): several kids save toward one goal. Each kid's payouts fill it, `contrib` records who put in what, and each kid's earmark is their own contribution. Marking it bought takes each kid's share out of their own savings.
 - **Past goals** (bought or removed) can be restarted with **Get again**.
 
 ### Close-out
