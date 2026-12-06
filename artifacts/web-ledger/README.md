@@ -23,23 +23,28 @@ These are the rules to carry into `weekEngine.ts` and the mobile screens.
 - **Check times.** `time: "am" | "pm" | "any"`: unlogged morning chores auto-miss at 12:00, evening and anytime chores at 22:00, local time. Past days are always final.
 - **Start date** per chore: no auto-misses before a chore existed.
 
-### Money
-- **Minimum savings.** `settings.minSavePct` (default 25): every payout saves at least this share, even on "spend it all".
+### Money: three jars
+- **Savings** (`savedCents`): put aside and kept. It isn't for anything yet.
+- **Goals** (`goalCents`): money for things the kid is saving up for. It fills goals in priority order; anything left waits in the jar for the next goal.
+- **Spend** (`spendCents`): theirs to spend now.
+- **Per-kid split** (`plan: {save, goal, spend}` percents, default 25 / 45 / 30). `settings.minSavePct` (default 25) is the floor for Savings on every payout, even when close-out sends the extra to goals or spending.
+- **Move money** between jars (for example, Savings to Goals), log **Spent money** (from Spend) and **Add money** (gifts into any jar). Each is recorded in `moves`.
 - **Changing a kid's base** also updates the current open week's opening balance (keeping any rolled-over debt).
 
 ### Goals
 - **Priority order** (`order`): payouts fill the top incomplete goal first; ↑ ↓ reorder.
 - **Edit** name, target and picture. Lowering the target to or below the amount saved marks the goal reached.
 - **Remove** archives (`removedAt`) instead of deleting, and the goal's earmark returns to unallocated savings.
-- **Shared goals** (`kidIds: [...]`, `contrib: {kidId: cents}`): several kids save toward one goal. Each kid's payouts fill it, `contrib` records who put in what, and each kid's earmark is their own contribution. Marking it bought takes each kid's share out of their own savings.
+- **Shared goals** (`kidIds: [...]`, `contrib: {kidId: cents}`): several kids save toward one goal. Each kid's payouts fill it, `contrib` records who put in what, and each kid's earmark is their own contribution. Marking it bought takes each kid's share out of their own Goals jar.
 - **Past goals** (bought or removed) can be restarted with **Get again**.
 
 ### Close-out
 - **Money talk.** After closing, a weekly lesson (10 rotating topics) with a question for the older kid, a simpler prompt for the younger one, and a goal check ("$30 more, about 7 weeks of saving").
 
 ### Earned-so-far view
-- **Earned, not spent down.** Home cards and the kid view lead with what's been *earned* so far: each day's share is earned as its required chores get done. Future days are still to earn. Earned plus still-to-earn always equals the ledger total (opening + entries), shown as "Can still reach".
-- **Day-by-day strip:** seven bars, green for earned, red for lost, a gold outline for today, hatched for still to earn, plus any bonus shown on the day.
+- **Earned, not spent down.** Home cards and the kid view lead with what's been earned so far: each day's share is earned as its required chores get done. Future days are still to earn. Earned plus still-to-earn always equals the ledger total, shown as "Can still reach".
+- **One progress bar**: green for earned, red for missed, hatched for still to earn, with the three amounts written underneath.
+- **Day circles**: one per day, filling as that day's required chores get done ("2/3", or a check when all are done). Future days are dashed; days with no chores show a dash.
 
 ### Kid view
 - **Full-screen page per kid:** the week total counts up, a goal jar fills, and "what happened this week" is listed in plain words, with past weeks shown as bars.
