@@ -52,7 +52,7 @@ h3{font-size:16px;margin:0 0 8px}
 .seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
 .seg .chip{flex:none}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#100d0a;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
-nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .tab{background:none;border:0;padding:12px 2px 10px;cursor:pointer;color:var(--mute);font-size:13px;font-weight:500;border-top:2px solid transparent}
 .tab.on{color:var(--gold);border-top-color:var(--gold)}
 .tape{width:100%;border-collapse:collapse}
@@ -138,6 +138,30 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
 .kvjars svg{width:100%;max-width:120px;height:auto;display:block;margin:0 auto}
 .kvjars .amt{font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:700}
 @media(max-width:420px){.jars{grid-template-columns:minmax(0,1fr)}.jarc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px}.jarc .d{grid-column:1/3}.ring{width:32px;height:32px}}
+.tab{line-height:1.2}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cmp>div{background:var(--card2);border-radius:14px;padding:12px;border-top:4px solid var(--jc)}
+.cmp h4{margin:0 0 6px;font-size:16px}
+.cmp p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.cmp p b{color:var(--ink);font-weight:600}
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.why>div{background:var(--card2);border-radius:14px;padding:14px}
+.why h4{margin:0 0 6px;font-size:16px}
+.why p{margin:0 0 6px;font-size:14px}
+.why .q{font-size:13px;color:var(--mute);margin:0}
+.feat{background:#1f2a33;border:1px solid #8fb8de;border-radius:16px;padding:18px;margin-bottom:14px}
+.cols{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:10px}
+.cols>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:11px;color:var(--mute);height:100%;min-width:0}
+.cols i{display:block;width:100%;max-width:46px;background:#8fb8de;border-radius:6px 6px 2px 2px}
+.cols .v{font-family:"JetBrains Mono",monospace;color:var(--ink);font-size:11px;white-space:nowrap}
+.proj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.proj>div{background:var(--card2);border-radius:12px;padding:12px}
+.proj .num{font-size:22px;font-weight:700;display:block}
+.bill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.bill:last-child{border-bottom:0}
+.bill .st{grid-column:1/3;font-size:13px}
+.ok{color:var(--pos)}.warn{color:#e7b75f}
+@media(max-width:560px){.cmp,.why,.proj{grid-template-columns:minmax(0,1fr)}.tab{font-size:11px}}
 .burst{font-size:40px;text-align:center;animation:pop .8s ease-out}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
 @media(max-width:560px){.kvgrid{grid-template-columns:minmax(0,1fr)}.jar{max-width:220px;margin:0 auto}.tab{font-size:12px}header.top h1{font-size:26px}}
@@ -150,7 +174,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
 <button class="tab" data-a="go" data-v="week">Week</button>
 <button class="tab" data-a="go" data-v="daily">Daily</button>
 <button class="tab" data-a="go" data-v="close">Close</button>
-<button class="tab" data-a="go" data-v="goals">Goals</button>
+<button class="tab" data-a="go" data-v="savings">Savings</button>
+<button class="tab" data-a="go" data-v="goals">Jars</button>
 <button class="tab" data-a="go" data-v="history">History</button>
 <button class="tab" data-a="go" data-v="settings">Settings</button>
 </div></nav>
@@ -159,8 +184,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
 
 <script>
 {
-const COLS=["kids","chores","weeks","goals","moves"];
-const S={kids:{},chores:{},weeks:{},entries:{},goals:{},moves:{},settings:{},live:{},seen:{},view:"week",kid:null,day:null,sheet:null,kv:null,closeChoice:{},closeResult:null,openWeek:null,oldEntries:{},names:{},me:null,canWrite:true,db:null,user:null,tried:new Set(),err:null};
+const COLS=["kids","chores","weeks","goals","moves","bills"];
+const S={kids:{},chores:{},weeks:{},entries:{},goals:{},moves:{},bills:{},settings:{},live:{},seen:{},view:"week",kid:null,day:null,sheet:null,kv:null,closeChoice:{},closeResult:null,openWeek:null,oldEntries:{},names:{},me:null,canWrite:true,db:null,user:null,tried:new Set(),err:null};
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const GOALPICS=["🚲","🧸","🎮","📚","🎨","🎧","⚽","🦄","🍦","🎁","🛼","🎟️"];
@@ -191,6 +216,7 @@ const choreTime=c=>c.time||(/^AM\b/i.test(c.name)?"am":/^PM\b/i.test(c.name)?"pm
 const checkAt=c=>choreTime(c)==="am"?12:22;
 const LESSONS=[
 {t:"Every dollar gets a job",say:"Your money goes into three jars. Savings is money we put aside and keep. Goals is money for something special you want. Spend is money you can use now. Savings goes first, so future-you is always looked after.",ask:"Which jar is hardest to fill? Which one is easiest to empty?",little:"Point to the Savings jar, the Goals jar and the Spend jar."},
+{t:"Paying for things that come up",say:"Some things cost money that you didn\u2019t plan as a goal, like the book fair or a school trip. Those come out of your Spend jar. Planning ahead means checking: do I have enough? If not, how many weeks do I need?",ask:"What\u2019s coming up that you\u2019ll want money for?",little:"Count the coins in your Spend jar. Is it enough for a book?"},
 {t:"What saving means",say:"Saving means putting money aside and leaving it there, even when you could spend it. Savings is different from a goal: it isn't for anything yet. It's there for later, for surprises, or for an idea you haven't had yet.",ask:"Why is it good to have money put aside that isn't for anything yet?",little:"Put a coin in the Savings jar and leave it there all week."},
 {t:"Needs and wants",say:"A need is something we must have, like food or shoes. A want is something fun, like a toy. Grown-ups pay for needs first, then wants.",ask:"Is your goal a need or a want? How do you know?",little:"Point to something you need and something you want."},
 {t:"Waiting makes it bigger",say:"If you spend a little now, it's gone. If you wait, the little bits add up into something big.",ask:"Would you rather have a small treat today or your goal sooner?",little:"Count how many coins are in your jar now."},
@@ -454,6 +480,7 @@ function vGoals(){
     <div class="jars">${JARS.map(j=>{const v=k[j.f]||0;return `<div class="jarc" style="--jc:${j.c}"><span class="nm">${j.n}</span><span class="amt ${v<0?"neg":""}">${money(v)}</span><span class="d">${j.b==="goal"&&un>0?`<span class="num">${amt(un)}</span> waiting for a goal`:j.d}</span></div>`;}).join("")}</div>
     <div class="small muted">Every payout: ${esc(planLabel(k))}</div>${planBar(planOf(k))}
     <div class="row" style="margin-top:10px"><button class="btn sm" data-a="sheet" data-t="xfer" data-k="${esc(k.id)}">Move money</button><button class="btn sm" data-a="sheet" data-t="spent" data-k="${esc(k.id)}">Spent money</button><button class="btn sm" data-a="sheet" data-t="add" data-k="${esc(k.id)}">Add money</button><button class="btn sm" data-a="sheet" data-t="plan" data-k="${esc(k.id)}">Change split</button></div></div>
+    ${billsHtml(k,false)}
     <div class="card"><div class="kidhead"><div><h3 style="margin:0">Goals</h3><div class="small muted">Top goal fills first. Use ↑ ↓ to change the order.</div></div><button class="btn sm gold" data-a="sheet" data-t="goal" data-k="${esc(k.id)}">+ New goal</button></div>
     ${gs.length?gs.map((g,i)=>{const p=Math.min(100,Math.round(g.savedCents/g.targetCents*100));const act=!g.completedAt&&g===activeGoal(k.id);return `<div class="goal"><div class="gpic">${esc(g.pic||"⭐")}</div><div>
       <div class="row" style="justify-content:space-between"><b>${esc(g.name)}</b><span class="num small">${amt(g.savedCents)} / ${amt(g.targetCents)}</span></div>
@@ -463,6 +490,62 @@ function vGoals(){
       ${!g.completedAt&&un>0?`<button class="btn sm" data-a="sheet" data-t="apply" data-k="${esc(k.id)}" data-id="${esc(g.id)}">Add from Goals jar</button>`:""}<button class="btn sm ghost" data-a="gmove" data-k="${esc(k.id)}" data-id="${esc(g.id)}" data-n="-1" ${i?"":"disabled"} aria-label="Move up">↑</button><button class="btn sm ghost" data-a="gmove" data-k="${esc(k.id)}" data-id="${esc(g.id)}" data-n="1" ${i<gs.length-1?"":"disabled"} aria-label="Move down">↓</button><button class="btn sm" data-a="sheet" data-t="goal" data-k="${esc(k.id)}" data-id="${esc(g.id)}">Edit</button><button class="btn sm ghost" data-a="delgoal" data-id="${esc(g.id)}">Remove</button></div></div></div>`;}).join(""):`<div class="empty">No goal yet. What is ${esc(k.name)} saving for?</div>`}</div>
     ${(()=>{const pg=pastGoals(k.id);return pg.length?`<div class="card"><h3>Past goals</h3><p class="small muted" style="margin-top:0">Things ${esc(k.name)} has bought or set aside. Tap “Get again” to start saving for it again.</p><div class="list">${pg.map(g=>`<div class="it"><div class="row"><span style="font-size:22px">${esc(g.pic||"⭐")}</span><div><div>${esc(g.name)}</div><div class="small muted">${g.purchasedAt?"Bought "+md(iso(new Date(g.purchasedAt))):"Set aside"}</div></div></div><div class="row"><span class="num small">${amt(g.targetCents)}</span><button class="btn sm" data-a="again" data-id="${esc(g.id)}">Get again</button></div></div>`).join("")}</div></div>`:"";})()}
     <div class="card"><h3>Recent money moves</h3><div class="list">${mv.length?mv.map(m=>`<div class="it"><div>${esc(m.label)}${av(m.by)}<div class="small muted">${esc(jarOf(m.bucket).n)} jar · ${md(iso(new Date(m.at)))}</div></div><span class="num ${cls(m.amountCents)}">${sgn(m.amountCents)}</span></div>`).join(""):`<p class="small muted">Payouts go into the three jars. Spending, gifts and moves between jars show up here.</p>`}</div></div>`;
+}
+
+/* ---------- spend: things to pay for ---------- */
+const billsOf=kid=>vals(S.bills).filter(b=>b.kidId===kid&&!b.paidAt&&!b.removedAt).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+function billPlan(k){
+  let bal=k.spendCents||0;const per=split(k,k.baseCents??4000,"plan").toSpend;
+  return billsOf(k.id).map(b=>{const have=Math.max(0,bal),covered=have>=b.costCents,short=Math.max(0,b.costCents-have);bal-=b.costCents;
+    const weeksLeft=Math.max(0,Math.floor((D(b.dueDate)-D(today()))/6048e5)),weeksNeed=per>0?Math.ceil(short/per):Infinity;
+    return{b,covered,short,weeksNeed,weeksLeft,onTime:covered||weeksNeed<=weeksLeft};});
+}
+function billsHtml(k,kid){
+  const plan=billPlan(k);const upcoming=plan.reduce((s,x)=>s+x.b.costCents,0),free=(k.spendCents||0)-upcoming;
+  const day=d=>`${DOW[D(d).getDay()]} ${md(d)}`;
+  const rows=plan.map(x=>{const b=x.b;const st=x.covered?`<span class="ok">\u2713 ${kid?"You have enough in your Spend jar":"The Spend jar covers it"}</span>`
+      :x.onTime?`<span class="warn">Needs <b class="num">${amt(x.short)}</b> more: about ${x.weeksNeed} week${x.weeksNeed===1?"":"s"} of Spend money. ${kid?"You can make it!":"Should be ready in time."}</span>`
+      :`<span class="neg">Needs <b class="num">${amt(x.short)}</b> more, and that won\u2019t come in by ${md(b.dueDate)}. ${kid?"Talk with Mom or Dad about a plan.":"Options: move some from Savings, earn a bonus, or pick \u201cExtra to spend\u201d at close-out."}</span>`;
+    return `<div class="bill"><div><b>${esc(b.name)}</b> <span class="muted small">${day(b.dueDate)}</span>${b.note&&!kid?`<div class="small muted">${esc(b.note)}</div>`:""}</div><div class="row"><span class="num" style="font-weight:700">${amt(b.costCents)}</span>${kid?"":`<button class="btn sm gold" data-a="paybill" data-id="${esc(b.id)}">Pay it</button><button class="btn sm ghost" data-a="sheet" data-t="bill" data-k="${esc(k.id)}" data-id="${esc(b.id)}">Edit</button>`}</div><div class="st">${st}</div></div>`;}).join("");
+  if(kid)return plan.length?`<h2 style="margin-top:26px">Coming up</h2><p class="muted" style="margin-top:-6px">Things to pay for from your Spend jar</p>${rows}`:"";
+  return `<div class="card"><div class="kidhead"><div><h3 style="margin:0">Coming up to pay for</h3><div class="small muted">Book fair, school trip, class party: these come out of the Spend jar.</div></div><button class="btn sm gold" data-a="sheet" data-t="bill" data-k="${esc(k.id)}">+ Add</button></div>
+    ${plan.length?rows+`<p class="small muted" style="margin:10px 0 0">After what\u2019s coming up, <span class="num ${free<0?"neg":""}">${money(free)}</span> is free to spend.</p>`:`<p class="small muted" style="margin:10px 0 0">Nothing coming up. When something at school costs money, add it here so ${esc(k.name)} can plan for it.</p>`}</div>`;
+}
+
+/* ---------- savings ---------- */
+const WHY=[
+{t:"Surprises happen",say:"Sometimes things break, get lost or cost more than we thought. Savings means you\u2019re ready.",q:"What\u2019s a surprise that might cost money?"},
+{t:"Future-you says thank you",say:"Every coin you save today is a present for the person you\u2019ll be next year.",q:"What might future-you want?"},
+{t:"Small coins make big piles",say:"",q:"How much do you think you\u2019ll have by your next birthday?"},
+{t:"Savings gives you choices",say:"When you have money put aside, you can say yes to a great idea later, even one you haven\u2019t thought of yet.",q:"What\u2019s something you might want to say yes to?"},
+{t:"Money can grow",say:"Banks pay you a little extra, called interest, for keeping your money with them. The longer you save, the more it grows.",q:"Why would a bank pay you to keep your money?"},
+{t:"Wait a day",say:"Before taking money out of Savings, wait one day. If you still want it tomorrow, talk it over with Mom or Dad.",q:"Have you ever wanted something, then forgot about it?"}];
+function savingsSeries(k){
+  const ev=[];vals(S.weeks).filter(x=>x.kidId===k.id&&x.status==="closed"&&x.toSaveCents).forEach(x=>ev.push({at:x.closedAt||D(x.endDate).getTime(),v:x.toSaveCents}));
+  vals(S.moves).filter(m=>m.kidId===k.id&&m.bucket==="save").forEach(m=>ev.push({at:m.at,v:m.amountCents}));
+  ev.sort((a,b)=>a.at-b.at);let bal=0;const byWk={};ev.forEach(e=>{bal+=e.v;byWk[wkStart(iso(new Date(e.at)))]=bal;});
+  return Object.keys(byWk).sort().slice(-10).map(w=>({w,v:byWk[w]}));
+}
+function vSavings(){
+  const ks=kids();if(!ks.length)return vWeek();
+  const head=kidPick(),k=S.kids[S.kid],sv=k.savedCents||0;
+  const per=split(k,k.baseCents??4000,"plan").toSave,ser=savingsSeries(k),mx=Math.max(1,...ser.map(x=>x.v));
+  const t=today(),jun=`${D(t).getMonth()>=5?D(t).getFullYear()+1:D(t).getFullYear()}-06-01`,wJun=Math.max(1,Math.floor((D(jun)-D(t))/6048e5));
+  const why=WHY.map(x=>x.t==="Small coins make big piles"?{...x,say:`${amt(per)} a week doesn\u2019t feel like much. But in a year, that\u2019s ${amt(per*52)}!`}:x);
+  const feat=why[Math.floor(D(t)/6048e5)%why.length];
+  return head+`<div class="feat"><div class="small muted">This week\u2019s saving idea</div><h2 style="margin:4px 0 6px">${esc(feat.t)}</h2><p style="margin:0 0 8px;font-size:17px">${esc(feat.say)}</p><p class="muted" style="margin:0"><b>Ask ${esc(k.name)}:</b> ${esc(feat.q)}</p></div>
+  <div class="card"><div class="kidhead"><h2 style="margin:0">${esc(k.name)}\u2019s Savings</h2><button class="btn sm" data-a="sheet" data-t="add" data-k="${esc(k.id)}">Add money</button></div>
+    <div class="big num ${sv<0?"neg":""}" style="color:${sv<0?"":"#8fb8de"}">${money(sv)}</div>
+    <div class="muted">Put aside and kept. <span class="num">${amt(per)}</span> goes in from every full week.</div>
+    ${ser.length?`<div class="cols" role="img" aria-label="Savings over time">${ser.map(x=>`<div><span class="v">${money(x.v)}</span><i style="height:${Math.max(3,Math.round(Math.max(0,x.v)/mx*90))}%"></i>${md(x.w)}</div>`).join("")}</div>`:`<p class="small muted" style="margin-top:14px">The first savings land at this week\u2019s close-out. Each week shows up here as a bar, so ${esc(k.name)} can watch it grow.</p>`}
+    <h3 style="margin-top:18px">If ${esc(k.name)} keeps saving</h3>
+    <div class="proj"><div><span class="small muted">In 4 weeks</span><span class="num">${money(sv+per*4)}</span></div><div><span class="small muted">By June</span><span class="num">${money(sv+per*wJun)}</span></div><div><span class="small muted">In a year</span><span class="num">${money(sv+per*52)}</span></div></div>
+    <p class="small muted" style="margin:8px 0 0">Based on a full week of chores. Bonuses and extra savings make it grow faster.</p></div>
+  <div class="card"><h3>Savings, Goals, Spend: what\u2019s the difference?</h3><div class="cmp">
+    <div style="--jc:#8fb8de"><h4>Savings</h4><p><b>For:</b> later, surprises, ideas you haven\u2019t had yet.</p><p><b>Take it out?</b> Only with a grown-up and a good reason.</p></div>
+    <div style="--jc:#d8a657"><h4>Goals</h4><p><b>For:</b> something special you\u2019re saving up for.</p><p><b>Take it out?</b> When the goal is reached and it\u2019s time to buy.</p></div>
+    <div style="--jc:#8cbc7a"><h4>Spend</h4><p><b>For:</b> now, and things that come up, like the book fair.</p><p><b>Take it out?</b> Any time. Plan for what\u2019s coming up first.</p></div></div></div>
+  <div class="card"><h3>Why we save</h3><div class="why">${why.map(x=>`<div><h4>${esc(x.t)}</h4><p>${esc(x.say)}</p><p class="q">Ask: ${esc(x.q)}</p></div>`).join("")}</div></div>`;
 }
 
 function vHistory(){
@@ -534,8 +617,13 @@ function sheetHtml(){
     <label class="f">Picture</label><div class="row">${pics.map((p,i)=>`<label class="chip" style="font-size:20px"><input type="radio" name="g_pic" value="${esc(p)}" ${(g.pic?g.pic===p:!i)?"checked":""}> ${esc(p)}</label>`).join("")}</div>
     <div class="row" style="margin-top:16px"><button class="btn gold">${s.id?"Save":"Add goal"}</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;}
   else if(s.t==="apply"){const g=S.goals[s.id];const max=Math.min(unalloc(k),g.targetCents-g.savedCents);body=`<h2>Add to ${esc(g.name)}</h2><p class="small muted"><span class="num">${amt(unalloc(k))}</span> is waiting in ${esc(k.name)}\u2019s Goals jar. To use Savings money, move it to the Goals jar first.</p><form data-form="apply"><label class="f" for="a_amt">Amount</label><input class="t num" id="a_amt" inputmode="decimal" value="${amt(max)}"><div class="row" style="margin-top:16px"><button class="btn gold">Apply</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;}
-  else if(s.t==="xfer"){const av=b=>b==="goal"?unalloc(k):(k[jarOf(b).f]||0);body=`<h2>Move money \u00b7 ${esc(k.name)}</h2><p class="small muted" style="margin-top:-4px">For example, from Savings to Goals when ${esc(k.name)} decides to use some savings for a goal.</p><form data-form="xfer"><div class="grid2"><div><label class="f" for="x_from">From</label><select class="t" id="x_from">${JARS.map(j=>`<option value="${j.b}" ${j.b==="save"?"selected":""}>${j.n} (${amt(Math.max(0,av(j.b)))})</option>`).join("")}</select></div><div><label class="f" for="x_to">To</label><select class="t" id="x_to">${JARS.map(j=>`<option value="${j.b}" ${j.b==="goal"?"selected":""}>${j.n}</option>`).join("")}</select></div></div>
+  else if(s.t==="xfer"){const av=b=>b==="goal"?unalloc(k):(k[jarOf(b).f]||0);body=`<h2>Move money \u00b7 ${esc(k.name)}</h2><p class="small muted" style="margin-top:-4px">For example, from Savings to Goals when ${esc(k.name)} decides to use some savings for a goal. Taking money out of Savings? Talk about why first, and try waiting a day.</p><form data-form="xfer"><div class="grid2"><div><label class="f" for="x_from">From</label><select class="t" id="x_from">${JARS.map(j=>`<option value="${j.b}" ${j.b==="save"?"selected":""}>${j.n} (${amt(Math.max(0,av(j.b)))})</option>`).join("")}</select></div><div><label class="f" for="x_to">To</label><select class="t" id="x_to">${JARS.map(j=>`<option value="${j.b}" ${j.b==="goal"?"selected":""}>${j.n}</option>`).join("")}</select></div></div>
     <label class="f" for="m_amt">Amount</label><input class="t num" id="m_amt" inputmode="decimal" required placeholder="$2"><div class="row" style="margin-top:16px"><button class="btn gold">Move</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;}
+  else if(s.t==="bill"){const b=s.id?S.bills[s.id]||{}:{};body=`<h2>${s.id?"Edit":"Coming up"} \u00b7 ${esc(k.name)}</h2><p class="small muted" style="margin-top:-4px">Something that costs money and comes out of the Spend jar.</p><form data-form="bill">
+    <label class="f" for="b_name">What is it</label><div class="row" style="margin-bottom:8px">${["Book fair","School trip","Class party","Ice cream truck"].map(x=>`<button type="button" class="chip" data-a="bpre" data-v="${x}">${x}</button>`).join("")}</div><input class="t" id="b_name" required value="${esc(b.name||"")}" placeholder="Book fair">
+    <div class="grid2"><div><label class="f" for="b_amt">Cost</label><input class="t num" id="b_amt" inputmode="decimal" required placeholder="$15" value="${b.costCents?amt(b.costCents):""}"></div><div><label class="f" for="b_due">When</label><input class="t" type="date" id="b_due" required value="${esc(b.dueDate||addDays(today(),7))}"></div></div>
+    <label class="f" for="b_note">Note (optional)</label><input class="t" id="b_note" value="${esc(b.note||"")}" placeholder="Bring cash in an envelope">
+    <div class="row" style="margin-top:16px"><button class="btn gold">${s.id?"Save":"Add"}</button><button type="button" class="btn ghost" data-a="close">Cancel</button>${s.id?`<button type="button" class="btn ghost neg" data-a="delbill" data-id="${esc(s.id)}">Remove</button>`:""}</div></form>`;}
   else if(s.t==="spent")body=`<h2>Spent money \u00b7 ${esc(k.name)}</h2><p class="small muted" style="margin-top:-4px">Comes out of the Spend jar (<span class="num">${money(k.spendCents||0)}</span>).</p><form data-form="spent"><label class="f" for="m_amt">Amount</label><input class="t num" id="m_amt" inputmode="decimal" required placeholder="$3"><label class="f" for="m_lbl">On what</label><input class="t" id="m_lbl" required placeholder="Pok\u00e9mon cards"><div class="row" style="margin-top:16px"><button class="btn gold">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
   else if(s.t==="add")body=`<h2>Add money \u00b7 ${esc(k.name)}</h2><form data-form="add"><label class="f" for="a_jar">Into</label><select class="t" id="a_jar">${JARS.map(j=>`<option value="${j.b}">${j.n} jar</option>`).join("")}</select><label class="f" for="m_amt">Amount</label><input class="t num" id="m_amt" inputmode="decimal" required placeholder="$10"><label class="f" for="m_lbl">From</label><input class="t" id="m_lbl" required placeholder="Birthday money from Nan"><div class="row" style="margin-top:16px"><button class="btn gold">Add</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
   return `<div class="sheetbg" data-a="bgclose"><div class="sheet" role="dialog" aria-modal="true">${body}</div></div>`;
@@ -567,6 +655,7 @@ function kvHtml(){
       ${g?`<div style="font-size:48px">${esc(g.pic||"⭐")}</div><h2 style="font-size:30px;margin:4px 0">${esc(g.name)}</h2>${g.kidIds?`<p style="margin:0 0 6px;font-size:17px">Saving together: ${members(g).map(id=>`${esc(S.kids[id]?.name||"?")} <span class="num">${amt(earmark(g,id))}</span>`).join(" + ")}</p>`:""}<p class="num" style="font-size:22px;margin:0">${amt(g.savedCents)} <span class="muted">of ${amt(g.targetCents)}</span></p><p style="font-size:18px">${g.completedAt?"You did it! 🎉":`${amt(g.targetCents-g.savedCents)} more to go.`}</p>`:`<h2 style="font-size:28px">No goal yet</h2><p class="muted">What do you want to save for?</p>`}
     </div></div>
     <h2 style="margin-top:26px">My jars</h2>${(()=>{const mx=Math.max(1,...JARS.map(j=>k[j.f]||0));return `<div class="kvjars">${JARS.map((j,i)=>{const v=k[j.f]||0;return `<div>${jar(Math.round(Math.max(0,v)/mx*100),j.c,"kj"+i)}<div style="font-weight:700;font-size:17px;margin-top:4px">${j.n}</div><div class="amt ${v<0?"neg":""}">${money(v)}</div><div class="small muted">${j.d}</div></div>`;}).join("")}</div>`;})()}
+    ${billsHtml(k,true)}
     <h2 style="margin-top:26px">What happened this week</h2>
     ${es.length?es.slice(0,14).map(e=>`<div class="happen"><span>${DOW[D(e.entryDate).getDay()]} · ${esc(e.label)}</span><span class="num ${cls(e.amountCents)}" style="font-weight:700">${e.amountCents?sgn(e.amountCents):"✓"}</span></div>`).join(""):`<p class="muted" style="font-size:18px">Nothing yet. Every chore counts!</p>`}
     ${past.length?`<h2 style="margin-top:26px">Past weeks</h2>${past.map(x=>{const v=x.finalCents??(x.paidOutCents||x.rolledOverCents||0);return `<div class="wkrow"><span class="muted">${md(x.startDate)}</span><div><div class="b" style="width:${Math.max(4,Math.abs(v)/mx*100)}%;background:${v<0?"var(--neg)":"var(--pos)"}"></div></div><span class="num ${cls(v)}" style="text-align:right">${money(v)}</span></div>`;}).join("")}`:""}
@@ -589,7 +678,7 @@ function render(){
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.v===S.view));
   const st=S.settings;
   const hdr=`<header class="top"><div><h1>${esc(st.name||"Family Ledger")}</h1><div class="sub">Week of ${md(wkStart(today()))}</div></div><div class="me">${S.canWrite?"":"View only"}</div></header>${S.slow?`<div class="banner">Still connecting. What you see may be out of date.</div>`:""}`;
-  const v={week:vWeek,daily:vDaily,close:vClose,goals:vGoals,history:vHistory,settings:vSettings}[S.view];
+  const v={week:vWeek,daily:vDaily,close:vClose,goals:vGoals,savings:vSavings,history:vHistory,settings:vSettings}[S.view];
   app.innerHTML=hdr+v();
   ov.innerHTML=(S.kv?kvHtml():"")+sheetHtml();
   const same=S.sheetOpen===S.sheetKey()&&S.viewOpen===S.view;
@@ -629,6 +718,11 @@ document.addEventListener("click",async ev=>{
   else if(a==="chore"){b.disabled=true;await w(()=>logChore(d.c,d.s));schedule();}
   else if(a==="delentry"){await w(()=>S.db.doc("entries/"+d.id).delete());delete S.entries[d.id];schedule();}
   else if(a==="pausepre"){const n=+d.n,f=document.getElementById("c_pf"),u=document.getElementById("c_pu");if(n<0){f.value="";u.value="";}else{f.value=today();u.value=addDays(today(),Math.max(0,n-1));}}
+  else if(a==="bpre"){const el=document.getElementById("b_name");if(el)el.value=d.v;}
+  else if(a==="paybill"){const bl=S.bills[d.id],k=S.kids[bl.kidId],have=k.spendCents||0;
+    if(have<bl.costCents&&!b.dataset.sure){b.dataset.sure="1";b.textContent="Not enough. Tap again to pay anyway";return;}
+    if(await w(async()=>{await S.db.doc("kids/"+k.id).update({spendCents:have-bl.costCents});await S.db.doc("bills/"+bl.id).update({paidAt:Date.now()});await S.db.collection("moves").add({kidId:k.id,bucket:"spend",amountCents:-bl.costCents,label:"Paid: "+bl.name,by:S.me,at:Date.now()});}))toast(`Paid ${amt(bl.costCents)} for ${bl.name}`);schedule();}
+  else if(a==="delbill"){if(b.dataset.sure){await w(()=>S.db.doc("bills/"+d.id).update({removedAt:Date.now()}));S.sheet=null;schedule();}else{b.dataset.sure="1";b.textContent="Tap again to remove";}}
   else if(a==="choice"){S.closeChoice[d.k]=d.c;schedule();}
   else if(a==="commit"){b.disabled=true;b.textContent="Closing…";let r;if(await w(async()=>{r=await commitClose();})){S.closeResult=r;S.closeChoice={};}schedule();}
   else if(a==="closedone"){S.closeResult=null;S.view="week";schedule();}
@@ -664,6 +758,8 @@ document.addEventListener("submit",async ev=>{
   else if(f==="xfer"){const k=S.kids[s.k],fr=jarOf(val("x_from")),to=jarOf(val("x_to")),c=cents(val("m_amt"));const av=fr.b==="goal"?unalloc(k):(k[fr.f]||0);
     if(fr.b===to.b)toast("Pick two different jars");else if(!(c>0))toast("Enter an amount");else if(c>av)toast(`Only ${amt(Math.max(0,av))} can move out of ${fr.n}`);
     else ok=await w(async()=>{const nk={...k,[fr.f]:(k[fr.f]||0)-c,[to.f]:(k[to.f]||0)+c};await S.db.doc("kids/"+k.id).update({[fr.f]:nk[fr.f],[to.f]:nk[to.f]});S.kids[k.id]=nk;const lbl=`Moved ${fr.n} \u2192 ${to.n}`,at=Date.now();await S.db.collection("moves").add({kidId:k.id,bucket:fr.b,amountCents:-c,label:lbl,by:S.me,at});await S.db.collection("moves").add({kidId:k.id,bucket:to.b,amountCents:c,label:lbl,by:S.me,at:at+1});if(to.b==="goal"){const r=await fillGoals(nk);if(r.length)toast("Goal reached: "+r.join(" and ")+"!");}});}
+  else if(f==="bill"){const name=(val("b_name")||"").trim(),c=cents(val("b_amt")),due=val("b_due");
+    if(!name||!(c>0)||!due)toast("Add what it is, the cost and when");else ok=await w(async()=>{const data={name,costCents:c,dueDate:due,note:(val("b_note")||"").trim()||null};if(s.id)await S.db.doc("bills/"+s.id).update(data);else{const ref=S.db.collection("bills").doc();await ref.set({id:ref.id,kidId:s.k,...data,paidAt:null,by:S.me,createdAt:Date.now()});}});}
   else if(f==="spent"){const k=S.kids[s.k],c=cents(val("m_amt")),lbl=(val("m_lbl")||"").trim();
     if(!(c>0)||!lbl)toast("Add an amount and what it was for");else{ok=await w(async()=>{await S.db.doc("kids/"+k.id).update({spendCents:(k.spendCents||0)-c});await S.db.collection("moves").add({kidId:k.id,bucket:"spend",amountCents:-c,label:lbl,by:S.me,at:Date.now()});});if(ok&&(k.spendCents||0)-c<0)toast("The Spend jar is now below $0");}}
   else if(f==="add"){const k=S.kids[s.k],j=jarOf(val("a_jar")),c=cents(val("m_amt")),lbl=(val("m_lbl")||"").trim();

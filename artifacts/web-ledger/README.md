@@ -31,6 +31,13 @@ These are the rules to carry into `weekEngine.ts` and the mobile screens.
 - **Move money** between jars (for example, Savings to Goals), log **Spent money** (from Spend) and **Add money** (gifts into any jar). Each is recorded in `moves`.
 - **Changing a kid's base** also updates the current open week's opening balance (keeping any rolled-over debt).
 
+### Savings tab
+- **This week's saving idea** (rotating), the kid's Savings balance with a bar per week, and "if you keep saving" projections (4 weeks, by June, a year) at the kid's plan.
+- **Savings vs Goals vs Spend** explainer (what each is for, when money can come out) and six "why we save" cards with a question to ask.
+
+### Things to pay for (`bills`)
+- **Upcoming costs paid from the Spend jar** (book fair, school trip): name, cost, date. Each shows whether the Spend jar covers it, how many weeks of Spend money it needs, or that it won't be ready in time, checked in date order against the jar balance. **Pay it** takes it out of Spend; paying more than the jar holds needs a second tap. The kid view lists them under "Coming up".
+
 ### Goals
 - **Priority order** (`order`): payouts fill the top incomplete goal first; ↑ ↓ reorder.
 - **Edit** name, target and picture. Lowering the target to or below the amount saved marks the goal reached.
