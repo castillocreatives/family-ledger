@@ -21,6 +21,7 @@ These are the rules to carry into `weekEngine.ts` and the mobile screens.
 - **Bonus chores** (`bonus: true`, value > 0): add their value when done and never subtract (for example, "slept in own bed all night").
 - **Pause** (`pausedFrom` / `pausedUntil`): the chore is hidden and free for those dates. `active: false` turns it off until turned back on.
 - **Check times.** `time: "am" | "pm" | "any"`: unlogged morning chores auto-miss at 12:00, evening and anytime chores at 22:00, local time. Past days are always final.
+- **N times a week** (`perWeek`): shown every day with only Done; the count shows on the home card and kid view. At close-out, each time short costs the chore's value (one `w_` entry per week).
 - **Start date** per chore: no auto-misses before a chore existed.
 
 ### Money: three jars
