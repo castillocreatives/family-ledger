@@ -162,6 +162,11 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
 .bill .st{grid-column:1/3;font-size:13px}
 .ok{color:var(--pos)}.warn{color:#e7b75f}
 @media(max-width:560px){.cmp,.why,.proj{grid-template-columns:minmax(0,1fr)}.tab{font-size:11px}}
+.grp{border-left:4px solid var(--gc);background:color-mix(in srgb,var(--gc) 8%,transparent);border-radius:0 14px 14px 0;padding:4px 12px 2px;margin:12px 0}
+.gh{display:flex;align-items:center;gap:8px;color:var(--gc);font-weight:700;padding:8px 0 2px}
+.gh em{margin-left:auto;font-style:normal;font-weight:500;color:var(--mute);font-size:13px}
+.grp .chore{border-bottom-color:color-mix(in srgb,var(--gc) 22%,var(--line))}
+.tagc{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;color:#14110d;vertical-align:1px}
 .burst{font-size:40px;text-align:center;animation:pop .8s ease-out}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
 @media(max-width:560px){.kvgrid{grid-template-columns:minmax(0,1fr)}.jar{max-width:220px;margin:0 auto}.tab{font-size:12px}header.top h1{font-size:26px}}
@@ -405,6 +410,19 @@ function vWeek(){
   }).join("")+`<button class="btn wide" data-a="go" data-v="close">Close out week →</button>`;
 }
 
+/* Daily list grouped by time of day, each with its own colour. */
+const shortName=c=>c.name.replace(/^(AM|PM)\s*[\u00b7:\-]\s*/i,"");
+const SUN=`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>`;
+const MOON=`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>`;
+const DOTI=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>`;
+const GROUPS=[{g:"am",n:"Morning",c:"#f0c66e",i:SUN},{g:"pm",n:"Evening",c:"#a99be6",i:MOON},{g:"any",n:"Anytime",c:"#c9bfae",i:DOTI},{g:"week",n:"A few times a week",c:"#8fb8de",i:DOTI},{g:"bonus",n:"Bonus",c:"#8cbc7a",i:DOTI}];
+const groupOf=c=>c.perWeek?"week":c.bonus?"bonus":choreTime(c);
+function groupRows(k,wk,chores,rowOf){
+  const order=S.day===today()&&new Date().getHours()>=12?["pm","any","am","week","bonus"]:["am","pm","any","week","bonus"];
+  return order.map(g=>{const G=GROUPS.find(x=>x.g===g),list=chores.filter(c=>groupOf(c)===g);if(!list.length)return"";
+    const counted=list.filter(c=>!c.optional&&!c.bonus&&!c.perWeek),done=counted.filter(c=>wk&&S.entries[`c_${wk.id}_${S.day}_${c.id}`]?.type==="chore_done").length;
+    return `<section class="grp" style="--gc:${G.c}"><div class="gh">${G.i}<span>${G.n}</span>${counted.length?`<em>${done}/${counted.length} done</em>`:""}</div>${list.map(rowOf).join("")}</section>`;}).join("");
+}
 function vDaily(){
   const ks=kids();if(!ks.length)return vWeek();
   const head=kidPick();const k=S.kids[S.kid];
@@ -418,7 +436,7 @@ function vDaily(){
   const daysHtml=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="btn sm ghost" data-a="wk" data-n="-7">‹ Prev week</button><span class="small muted">${md(start)} – ${md(addDays(start,6))}</span><button class="btn sm ghost" data-a="wk" data-n="7" ${canNext?"":"disabled"}>Next ›</button></div><div class="seg">${days.map(d=>`<button class="chip ${d===S.day?"on":""}" data-a="day" data-d="${d}" ${d>today()?"disabled":""}>${DOW[D(d).getDay()]} ${D(d).getDate()}</button>`).join("")}</div>`;
   const chores=choresOn(k,S.day);
   const paused=choresFor(k).filter(c=>pausedOn(c,S.day));
-  const rows=chores.length?chores.map(c=>{
+  const rowOf=c=>{
     const e=wk&&S.entries[`c_${wk.id}_${S.day}_${c.id}`];
     const st=e?e.type:null;
     const v=choreVal(k,c,S.day);
@@ -426,9 +444,10 @@ function vDaily(){
     const tag=c.perWeek?`${c.perWeek}\u00d7 a week`:c.bonus?`bonus +${amt(c.valueCents)}`:[paid?amt(c.valueCents):"",c.optional?"optional":""].filter(Boolean).join(" · ");
     const status=st==="chore_done"?`<span class="pos">${paid?"+"+amt(c.valueCents):"Done"}</span>`:st==="chore_missed"?`<span class="neg num">${sgn(e.amountCents)}</span>${e.auto?" · auto":""}`:st==="chore_skipped"?"Skipped today":canMiss?`Missed costs <span class="num">${amt(v.miss)}</span>${S.day===today()&&S.settings.autoMiss!==false?` · checked at ${checkAt(c)===12?"noon":"10 pm"}`:""}`:c.perWeek&&wk?`${weeklyDone(wk,c)} of ${c.perWeek} this week${c.valueCents>0?` \u00b7 each one short costs ${amt(c.valueCents)} at close-out`:""}`:c.bonus?`Earns +${amt(c.valueCents)} when done`:c.optional?"Optional":"Not logged";
     const btn=(s,l,cl)=>`<button class="btn sm ${st===s?cl:""}" data-a="chore" data-c="${esc(c.id)}" data-s="${s}" ${ro?"disabled":""}>${l}</button>`;
-    return `<div class="chore"><div><div class="nm">${esc(c.name)}${tag?` <span class="muted small num">${esc(tag)}</span>`:""}</div><div class="small muted">${status}${e?av(e.by):""} <button class="btn sm ghost mini" data-a="sheet" data-t="chore" data-id="${esc(c.id)}">Pause…</button></div></div>
+    return `<div class="chore"><div><div class="nm">${esc(shortName(c))}${tag?` <span class="muted small num">${esc(tag)}</span>`:""}</div><div class="small muted">${status}${e?av(e.by):""} <button class="btn sm ghost mini" data-a="sheet" data-t="chore" data-id="${esc(c.id)}">Pause…</button></div></div>
       <div class="tog">${btn("chore_done","Done","done")}${canMiss?btn("chore_missed","Missed","miss"):""}${c.perWeek?"":btn("chore_skipped","Skip","skip")}</div></div>`;
-  }).join("")+(paused.length?`<p class="small muted" style="margin:10px 0 0">Paused today: ${paused.map(c=>esc(c.name)).join(", ")}</p>`:""):`<div class="empty">No chores yet. <button class="btn sm" data-a="go" data-v="settings">Add your first chore</button></div>`;
+  };
+  const rows=chores.length?groupRows(k,wk,chores,rowOf)+(paused.length?`<p class="small muted" style="margin:10px 0 0">Paused today: ${paused.map(c=>esc(c.name)).join(", ")}</p>`:""):`<div class="empty">No chores yet. <button class="btn sm" data-a="go" data-v="settings">Add your first chore</button></div>`;
   const extra=dayEs.filter(e=>e.type==="bonus"||e.type==="penalty");
   const sc=k.missMode==="share"?shareChores(k,S.day).length:0;
   return head+daysHtml+`<div class="card"><div class="daynet"><h2 style="margin:0">${DOW[D(S.day).getDay()]}, ${md(S.day)}</h2><div><span class="small muted">Day’s net </span><span class="num ${cls(net)}" style="font-size:28px;font-weight:700">${sgn(net)}</span></div></div>
@@ -574,7 +593,7 @@ function vSettings(){
   <div class="card"><h3>Kids &amp; allowance</h3><div class="list">${ks.map(k=>`<div class="it"><div class="kidname" style="font-size:16px"><span class="dot" style="background:${esc(k.color)}"></span>${esc(k.name)}</div><div class="row"><span class="num small muted">${amt(k.baseCents??4000)}/wk</span><button class="btn sm" data-a="sheet" data-t="kid" data-k="${esc(k.id)}">Edit</button></div></div>`).join("")||`<p class="small muted">No kids yet.</p>`}</div>
     <button class="btn sm gold" style="margin-top:10px" data-a="sheet" data-t="kid">+ Add a kid</button></div>
   <div class="card"><h3>Regular chores</h3><p class="small muted" style="margin-top:0">A $0 chore is covered by the base allowance. For kids set to “share of the day”, missing one takes an equal slice of that day’s allowance. Paid chores add when done and subtract when missed.</p>
-    <div class="list">${cs.map(c=>`<div class="it"><div><div>${esc(c.name)}${c.active===false?` <span class="small muted">(off)</span>`:""}${c.optional?` <span class="small muted">(optional)</span>`:""}${c.bonus?` <span class="small muted">(bonus)</span>`:""}${c.perWeek?` <span class="small muted">(${c.perWeek}\u00d7 a week)</span>`:""}${c.pausedUntil&&c.pausedUntil>=today()?` <span class="small muted">(paused ${md(c.pausedFrom)}–${md(c.pausedUntil)})</span>`:""}</div><div class="small muted">${c.kidIds&&c.kidIds.length?c.kidIds.map(i=>esc(S.kids[i]?.name||"?")).join(", "):"All kids"}</div></div><div class="row"><span class="num small">${c.valueCents>0?amt(c.valueCents):"checklist"}</span><button class="btn sm" data-a="sheet" data-t="chore" data-id="${esc(c.id)}">Edit</button></div></div>`).join("")||`<p class="small muted">Add your first chore.</p>`}</div>
+    <div class="list">${cs.map(c=>`<div class="it"><div><div>${esc(shortName(c))}${(()=>{const G=GROUPS.find(x=>x.g===groupOf(c));return `<span class="tagc" style="background:${G.c}">${G.n}</span>`;})()}${c.active===false?` <span class="small muted">(off)</span>`:""}${c.optional?` <span class="small muted">(optional)</span>`:""}${c.bonus?` <span class="small muted">(bonus)</span>`:""}${c.perWeek?` <span class="small muted">(${c.perWeek}\u00d7 a week)</span>`:""}${c.pausedUntil&&c.pausedUntil>=today()?` <span class="small muted">(paused ${md(c.pausedFrom)}–${md(c.pausedUntil)})</span>`:""}</div><div class="small muted">${c.kidIds&&c.kidIds.length?c.kidIds.map(i=>esc(S.kids[i]?.name||"?")).join(", "):"All kids"}</div></div><div class="row"><span class="num small">${c.valueCents>0?amt(c.valueCents):"checklist"}</span><button class="btn sm" data-a="sheet" data-t="chore" data-id="${esc(c.id)}">Edit</button></div></div>`).join("")||`<p class="small muted">Add your first chore.</p>`}</div>
     <div class="row" style="margin-top:10px"><button class="btn sm gold" data-a="sheet" data-t="chore">+ Add chore</button><button class="btn sm" data-a="sheet" data-t="paste">Paste a list</button></div></div>
   <div class="card"><h3>Household</h3><form data-form="house">
     <label class="f" for="h_name">Household name</label><input class="t" id="h_name" value="${esc(st.name||"")}" placeholder="Our family">

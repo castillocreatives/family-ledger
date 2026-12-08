@@ -58,4 +58,5 @@ These are the rules to carry into `weekEngine.ts` and the mobile screens.
 - **Full-screen page per kid:** the week total counts up, a goal jar fills, and "what happened this week" is listed in plain words, with past weeks shown as bars.
 
 ### Daily tracker
+- **Grouped by time of day**: Morning (yellow, sun), Evening (lavender, moon), Anytime, A few times a week, and Bonus, each with its own colour and a done count. After noon, Evening shows first. "AM ·" and "PM ·" prefixes are dropped from the names.
 - **"Today x/y done"** on the home cards counts required chores only (not optional, bonus or skipped).
